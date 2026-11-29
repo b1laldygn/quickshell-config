@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Hyprland (Quickshell)
+Comment=Hyprland with Quickshell shell configuration
+Exec=/usr/bin/Hyprland
+Type=Application
+Keywords=tiling;wayland;hyprland;quickshell;

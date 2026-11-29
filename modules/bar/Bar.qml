@@ -33,6 +33,8 @@ Scope {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
 
+                ControlCenterButton {}
+
                 QuickToggles {}
 
                 BatteryIndicator {

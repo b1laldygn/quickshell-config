@@ -11,7 +11,9 @@ Personal Linux dotfiles featuring a fully custom-built **Quickshell** desktop sh
 ### 🔧 Top Bar
 - **Workspace Indicator** — active, occupied and empty workspaces visually differentiated
 - **System Monitor** — real-time CPU / RAM / Disk / GPU usage; click icon → detail panel
-- **Media Controls** — MPRIS playback controls (play/pause/prev/next) with cover art
+- **Media Controls** — MPRIS indicator; click to open the **Now Playing** popover with cover art, seekable progress bar, and multi-player switching
+- **Control Center** — unified quick-settings menu (Wi-Fi, Bluetooth, DND, Notification Sounds, Volume/Brightness sliders, mini player, and quick actions)
+- **Scratchpad Drawer** — top-right visual drawer listing windows hidden in Hyprland `special:*` workspaces; click to restore, right-click bar icon to stash active window
 - **Weather Widget** — current weather and temperature; click for a detailed panel
 - **Battery Indicator** — charge percentage and status icon
 - **Notification Bell** — unread notification count; right-click to toggle Do Not Disturb
@@ -94,7 +96,13 @@ All widgets scale automatically with the **GUI scale factor**. Corner position i
 ---
 
 ### ⌨️ Keybind Viewer
-- Overlay list of all defined keyboard shortcuts
+- Reads live bindings directly from `hyprctl binds -j` (with `.conf` fallback)
+- Category filter pills, live search, `2/3`-column grid layout, and smart grouping for numeric workspace shortcuts
+
+---
+
+### ⚡ Performance (Lazy Loading)
+- Heavy overlays and popovers (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad`, etc.) are lazy-loaded on first open via `Loader`, keeping startup fast and idle memory low.
 
 ---
 
@@ -137,7 +145,8 @@ Full visual settings UI. All settings are automatically persisted to `settings.j
 
 ```text
 myconfig/
-├── shell.qml                   # Main entry point
+├── shell.qml                   # Main entry point (with LazyMod loader)
+├── install.sh                  # Automated idempotent setup & health-check script
 ├── settings.json               # Persisted settings (auto-generated)
 ├── config/
 │   └── Colors.qml              # Color palette (dynamic theme support)
@@ -169,19 +178,32 @@ myconfig/
 │   ├── TimeFormat.qml          # Time/date formatting
 │   ├── TimeSettings.qml        # Time settings
 │   ├── WallpaperPickerState.qml# Wallpaper picker state
-│   └── WallpaperThumbs.qml     # Thumbnail generator
+│   ├── WallpaperThumbs.qml     # Thumbnail generator
+│   ├── ScratchpadState.qml     # Hyprland special workspace tracking & actions
+│   ├── ControlCenterState.qml  # Control Center popover state
+│   └── NowPlayingState.qml     # Now Playing media popover state
 └── modules/                    # UI modules
     ├── bar/                    # Top bar components
     │   ├── Bar.qml
+    │   ├── ControlCenterButton.qml
     │   ├── Workspaces.qml
     │   ├── SystemMonitor.qml
     │   ├── MediaControls.qml
     │   ├── WeatherWidget.qml
     │   ├── BatteryIndicator.qml
     │   ├── NotificationBell.qml
+    │   ├── ScratchpadButton.qml
     │   ├── SysTray.qml
     │   ├── Clock.qml
     │   └── QuickToggles.qml
+    ├── controlcenter/          # Unified Control Center
+    │   ├── ControlCenter.qml
+    │   └── ControlCenterIpc.qml
+    ├── media/                  # Now Playing popover
+    │   └── NowPlayingPanel.qml
+    ├── scratchpad/             # Top-right visual scratchpad drawer
+    │   ├── ScratchpadDrawer.qml
+    │   └── ScratchpadIpc.qml
     ├── deskwidgets/            # Desktop widgets
     │   ├── DesktopWidgets.qml
     │   ├── DeskCard.qml
@@ -248,37 +270,53 @@ myconfig/
 ### Prerequisites
 
 ```bash
-# Required
-hyprland
-quickshell          # QML-based desktop shell toolkit
-hyprpaper           # Wallpaper daemon
-hyprlock            # Screen locker
-hypridle            # Idle manager
+# Core
+hyprland quickshell hyprlock hypridle swww foot thunar
 
-# Audio (for notification sounds)
-pipewire            # provides pw-play
-# or
-pulseaudio          # provides paplay
+# Utilities & Backends
+wl-clipboard cliphist grim slurp brightnessctl curl
+network-manager network-manager-gnome bluez blueman
+pipewire pipewire-pulse wireplumber pulseaudio-utils playerctl qt5ct
 
 # Fonts
-# Any Nerd Font (JetBrainsMono Nerd Font recommended)
+# JetBrainsMono Nerd Font
 ```
 
-### Installation
+### Automated Installation (`install.sh`)
+
+Supports **Debian / Ubuntu** (`apt`) and **Arch Linux** (`pacman`). Safe to run repeatedly on the same machine (creates timestamped backups and preserves `settings.json`):
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/YOUR_USER/YOUR_REPO.git ~/.config/quickshell/myconfig
+cd ~/.config/quickshell/myconfig
 
-# 2. Place Hyprland configuration
-# Copy contents to ~/.config/hypr/
+# 2. Run the setup script
+./install.sh
 
-# 3. Launch Quickshell
-quickshell -c ~/.config/quickshell/myconfig/shell.qml
+# Useful flags:
+./install.sh -y                              # Auto-confirm package installation
+./install.sh --copy                          # Copy files instead of symlinking
+./install.sh --check-only --skip-packages    # Verify dependencies & QML syntax only
 
-# 4. Or reload a running instance
+# 3. Launch or reload Quickshell
+quickshell -c myconfig
+# or
 qs reload
 ```
+
+The script will also:
+- Create a **Wayland session `.desktop`** entry named **"Hyprland (Quickshell)"** at `~/.local/share/wayland-sessions/hyprland-quickshell.desktop` (and optionally system-wide under `/usr/share/wayland-sessions/`) so SDDM, GDM, LightDM, etc. can list it as a session.
+- Enable PipeWire / WirePlumber user services.
+- Set executable permissions on Hyprland helper scripts.
+
+> **Manual `.desktop` install** (if you skip the script):
+> ```bash
+> mkdir -p ~/.local/share/wayland-sessions
+> cp hyprland-quickshell.desktop ~/.local/share/wayland-sessions/
+> # or system-wide (requires sudo):
+> sudo cp hyprland-quickshell.desktop /usr/share/wayland-sessions/
+> ```
 
 ---
 

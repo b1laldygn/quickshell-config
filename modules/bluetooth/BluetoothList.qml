@@ -38,6 +38,7 @@ Scope {
             }
 
             onVisibleChanged: if (visible) refresh()
+            Component.onCompleted: if (visible) refresh()
 
             Process {
                 id: pairedProc

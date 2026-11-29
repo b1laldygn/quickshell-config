@@ -11,7 +11,9 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 ### 🔧 Top Bar
 - **Çalışma Alanı (Workspace) Göstergesi** — aktif, dolu ve boş workspace'ler görsel olarak ayrıştırılmış
 - **Sistem Monitörü** — CPU / RAM / Disk / GPU anlık kullanım; bar simgesine tıkla → detay panel açılır
-- **Medya Kontrolleri** — MPRIS üzerinden oynatma/durdurma/ileri/geri; kapak fotoğrafı gösterimi
+- **Medya Kontrolleri** — MPRIS göstergesi; tıklayınca kapak fotoğrafı, sarılabilir ilerleme çubuğu ve oynatıcı seçicili **Şimdi Çalıyor (Now Playing)** kartı açılır
+- **Birleşik Kontrol Merkezi** — Wi-Fi, Bluetooth, DND, Bildirim Sesleri, Ses/Parlaklık kaydırıcıları, mini medya özeti ve hızlı sistem eylemleri tek menüde
+- **Görsel Scratchpad Çekmecesi** — Sağ üst köşeden açılan çekmecede Hyprland `special:*` çalışma alanındaki gizli pencereleri listeler; tıkla geri getir, bar ikonuna sağ tıkla aktif pencereyi sakla
 - **Hava Durumu** — açık hava durumu, sıcaklık; tıklayınca detay paneli açılır
 - **Pil Göstergesi** — şarj yüzdesi ve durum simgesi (laptop kullanımı için)
 - **Bildirim Zili** — okunmamış bildirim sayısı, sağ tık ile Rahatsız Etme (DND) modunu aç/kapat
@@ -94,7 +96,13 @@ Tüm widgetlar **GUI ölçek faktörüne** göre otomatik büyür/küçülür. K
 ---
 
 ### ⌨️ Keybind Görüntüleyici
-- Tanımlı tüm kısayolların overlay listesi
+- Doğrudan `hyprctl binds -j` üzerinden canlı kısayolları okur (`.conf` fallback destekli)
+- Kategori filtre çipleri, canlı arama, 2/3 sütunlu düzenli grid ve sayısal workspace kısayolları için akıllı gruplama
+
+---
+
+### ⚡ Performans (Lazy Loading)
+- Ağır paneller ve overlay'ler (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad` vb.) `Loader` ile yalnızca ilk açılışta belleğe yüklenir; açılış hızı artar, boşta bellek kullanımı düşer.
 
 ---
 
@@ -137,7 +145,8 @@ Kapsamlı görsel ayar arayüzü. Tüm ayarlar `settings.json` dosyasına otomat
 
 ```text
 myconfig/
-├── shell.qml                   # Ana giriş noktası
+├── shell.qml                   # Ana giriş noktası (LazyMod loader ile)
+├── install.sh                  # Otomatik, idempotent kurulum ve sağlık kontrolü scripti
 ├── settings.json               # Kalıcı ayarlar (otomatik oluşturulur)
 ├── config/
 │   └── Colors.qml              # Renk paleti (dinamik tema desteği)
@@ -169,19 +178,32 @@ myconfig/
 │   ├── TimeFormat.qml          # Saat/tarih formatlama
 │   ├── TimeSettings.qml        # Zaman ayarları
 │   ├── WallpaperPickerState.qml# Duvar kağıdı seçici state
-│   └── WallpaperThumbs.qml     # Küçük resim üretici
+│   ├── WallpaperThumbs.qml     # Küçük resim üretici
+│   ├── ScratchpadState.qml     # Hyprland special workspace takibi ve eylemleri
+│   ├── ControlCenterState.qml  # Kontrol Merkezi popover state
+│   └── NowPlayingState.qml     # Şimdi Çalıyor medya kartı state
 └── modules/                    # UI modülleri
     ├── bar/                    # Top bar elemanları
     │   ├── Bar.qml
+    │   ├── ControlCenterButton.qml
     │   ├── Workspaces.qml
     │   ├── SystemMonitor.qml
     │   ├── MediaControls.qml
     │   ├── WeatherWidget.qml
     │   ├── BatteryIndicator.qml
     │   ├── NotificationBell.qml
+    │   ├── ScratchpadButton.qml
     │   ├── SysTray.qml
     │   ├── Clock.qml
     │   └── QuickToggles.qml
+    ├── controlcenter/          # Birleşik Kontrol Merkezi
+    │   ├── ControlCenter.qml
+    │   └── ControlCenterIpc.qml
+    ├── media/                  # Şimdi Çalıyor kartı
+    │   └── NowPlayingPanel.qml
+    ├── scratchpad/             # Sağ üst görsel scratchpad çekmecesi
+    │   ├── ScratchpadDrawer.qml
+    │   └── ScratchpadIpc.qml
     ├── deskwidgets/            # Masaüstü widgetları
     │   ├── DesktopWidgets.qml
     │   ├── DeskCard.qml
@@ -248,37 +270,53 @@ myconfig/
 ### Gereksinimler
 
 ```bash
-# Zorunlu
-hyprland
-quickshell          # QML tabanlı masaüstü kabuğu
-hyprpaper           # Duvar kağıdı
-hyprlock            # Ekran kilidi
-hypridle            # Boşta kalma yönetimi
+# Çekirdek
+hyprland quickshell hyprlock hypridle swww foot thunar
 
-# Ses (bildirim sesleri için)
-pipewire            # pw-play komutunu sağlar
-# veya
-pulseaudio          # paplay komutunu sağlar
+# Araçlar & Servisler
+wl-clipboard cliphist grim slurp brightnessctl curl
+network-manager network-manager-gnome bluez blueman
+pipewire pipewire-pulse wireplumber pulseaudio-utils playerctl qt5ct
 
 # Fontlar
-# Herhangi bir Nerd Font (JetBrainsMono Nerd Font önerilir)
+# JetBrainsMono Nerd Font
 ```
 
-### Kurulum Adımları
+### Otomatik Kurulum (`install.sh`)
+
+**Debian / Ubuntu** (`apt`) ve **Arch Linux** (`pacman`) destekler. Aynı cihazda defalarca güvenle çalıştırılabilir (tarihli yedek alır ve `settings.json` ayarlarını korur):
 
 ```bash
 # 1. Repoyu klonla
 git clone https://github.com/KULLANICI/REPO.git ~/.config/quickshell/myconfig
+cd ~/.config/quickshell/myconfig
 
-# 2. Hyprland yapılandırmasını yerleştir
-# İçeriği ~/.config/hypr/ klasörüne kopyala
+# 2. Kurulum scriptini çalıştır
+./install.sh
 
-# 3. Quickshell'i başlat
-quickshell -c ~/.config/quickshell/myconfig/shell.qml
+# Faydalı parametreler:
+./install.sh -y                              # Paket kurulumunu otomatik onayla
+./install.sh --copy                          # Symlink yerine dosyaları kopyala
+./install.sh --check-only --skip-packages    # Sadece bağımlılık ve QML kontrolü yap
 
-# 4. Çalışan örneği yeniden yükle
+# 3. Quickshell'i başlat veya yenile
+quickshell -c myconfig
+# veya
 qs reload
 ```
+
+Script ayrıca şunları yapar:
+- **Wayland oturum `.desktop`** dosyası oluşturur — `~/.local/share/wayland-sessions/hyprland-quickshell.desktop` (isteğe bağlı sistem geneli: `/usr/share/wayland-sessions/`) — SDDM, GDM, LightDM vb. ekran yöneticileri oturumu **"Hyprland (Quickshell)"** adıyla listeler.
+- PipeWire / WirePlumber kullanıcı servislerini etkinleştirir.
+- Hyprland yardımcı scriptlerine çalıştırma izni verir.
+
+> **`.desktop` dosyasını elle kurmak için** (scripti atlamak istersen):
+> ```bash
+> mkdir -p ~/.local/share/wayland-sessions
+> cp hyprland-quickshell.desktop ~/.local/share/wayland-sessions/
+> # veya sistem geneli (sudo gerektirir):
+> sudo cp hyprland-quickshell.desktop /usr/share/wayland-sessions/
+> ```
 
 ---
 

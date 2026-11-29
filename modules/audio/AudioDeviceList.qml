@@ -43,6 +43,13 @@ Scope {
                     AudioMixerState.refresh()
                 }
             }
+            Component.onCompleted: {
+                if (visible) {
+                    refresh()
+                    AudioMixerState.refreshMaster()
+                    AudioMixerState.refresh()
+                }
+            }
 
             function parseSection(text, sectionName, stopNames) {
                 const startIdx = text.indexOf(sectionName)

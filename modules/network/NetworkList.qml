@@ -73,6 +73,7 @@ Scope {
                     connectFailed = false
                 }
             }
+            Component.onCompleted: if (visible) refreshScan()
 
             Process {
                 id: scanProc
