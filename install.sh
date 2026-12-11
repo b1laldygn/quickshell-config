@@ -138,6 +138,10 @@ install_packages() {
                 brightnessctl
                 curl
                 jq
+                imagemagick
+                python3
+                qml6-module-qt5compat-graphicaleffects
+                qml6-module-qtquick-layouts
                 network-manager
                 network-manager-gnome
                 bluez
@@ -220,6 +224,9 @@ install_packages() {
                 brightnessctl
                 curl
                 jq
+                imagemagick
+                python
+                qt6-5compat
                 networkmanager
                 nm-connection-editor
                 bluez
@@ -364,9 +371,20 @@ deploy_configs() {
 setup_environment() {
     section "İzinler, Dizinler ve Servisler"
 
-    # Varsayılan duvar kağıdı klasörü
+    # Varsayılan duvar kağıdı & cache klasörleri
     mkdir -p "$HOME/Pictures/wallpaper"
     mkdir -p "$HOME/.cache/quickshell/wallpaper-thumbs"
+    mkdir -p "$HOME/.config/foot"
+
+    # Yeni sistemde foot.ini yoksa dinamik renk dosyasını dahil eden temel foot.ini oluştur
+    if [[ ! -f "$HOME/.config/foot/foot.ini" ]]; then
+        cat > "$HOME/.config/foot/foot.ini" <<'EOF'
+[main]
+include=~/.config/foot/colors-dynamic.ini
+font=JetBrainsMono Nerd Font:size=11
+EOF
+        ok "Varsayılan foot.ini oluşturuldu (colors-dynamic.ini dahil)."
+    fi
 
     # Hyprland & Quickshell script çalıştırma izinleri
     if [[ -d "$HYPR_TARGET/scripts" ]]; then
@@ -434,7 +452,7 @@ Keywords=tiling;wayland;hyprland;quickshell;"
 health_check() {
     section "Bağımlılık ve Sağlık Kontrolü"
 
-    local required_cmds=(hyprland quickshell hypridle swww-daemon foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy cliphist curl jq grim slurp)
+    local required_cmds=(hyprland quickshell hypridle swww-daemon foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy cliphist curl jq python3 grim slurp)
     local missing_cmds=()
     for c in "${required_cmds[@]}"; do
         if ! command -v "$c" &>/dev/null; then
@@ -442,10 +460,20 @@ health_check() {
         fi
     done
 
+    if ! command -v magick &>/dev/null && ! command -v convert &>/dev/null; then
+        missing_cmds+=("imagemagick")
+    fi
+
     if [[ ${#missing_cmds[@]} -eq 0 ]]; then
         ok "Tüm CLI araçları mevcut."
     else
         warn "Eksik komutlar: ${missing_cmds[*]}"
+    fi
+
+    if [[ -d /usr/lib/x86_64-linux-gnu/qt6/qml/Qt5Compat/GraphicalEffects ]] || [[ -d /usr/lib/qt6/qml/Qt5Compat/GraphicalEffects ]]; then
+        ok "Qt5Compat.GraphicalEffects QML modülü kurulu."
+    else
+        warn "Qt5Compat.GraphicalEffects bulunamadı! Blur/maske efektleri için kurulum önerilir."
     fi
 
     # Font kontrolü

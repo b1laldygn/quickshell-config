@@ -1,6 +1,7 @@
 // services/SettingsState.qml
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "root:/config"
 
@@ -36,7 +37,7 @@ QtObject {
     // ---- Duvar kağıdı ----
     property string wallpaperTransition: "fade"
     property real wallpaperTransitionDuration: 1.0
-    property string wallpaperDir: "/home/bilal/Pictures/wallpaper"
+    property string wallpaperDir: (Quickshell.env("HOME") || "/home/bilal") + "/Pictures/wallpaper"
 
     // ---- Masaüstü widget'ları ----
     property bool showDesktopWidgets: true

@@ -1,12 +1,13 @@
 // services/WallpaperThumbs.qml
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 QtObject {
     id: root
 
-    readonly property string home: "/home/bilal"
+    readonly property string home: Quickshell.env("HOME") || "/home/bilal"
     readonly property string sourceDir: {
         const d = SettingsState.wallpaperDir.trim().replace(/\/+$/, "")
         return d.startsWith("~") ? home + d.slice(1) : d

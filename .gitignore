@@ -1,0 +1,5 @@
+.vscode/
+pinned_clipboard.json
+pinned_images/
+*.bak.*
+*.log

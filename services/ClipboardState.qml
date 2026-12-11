@@ -1,6 +1,7 @@
 // services/ClipboardState.qml
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "root:/config"
 
@@ -141,7 +142,8 @@ done`
             }
 
             if (entry.isImage) {
-                const targetImg = "/home/bilal/.config/quickshell/myconfig/pinned_images/" + (entry.id || Date.now()) + ".png"
+                const homeDir = Quickshell.env("HOME") || "/home/bilal"
+                const targetImg = homeDir + "/.config/quickshell/myconfig/pinned_images/" + (entry.id || Date.now()) + ".png"
                 newPin.imagePath = targetImg
                 // Görseli kalıcı depolama klasörüne kopyala
                 pinImageProc.command = [
