@@ -90,6 +90,17 @@ QtObject {
         const dimLight = 45
         const brightLight = 65
 
+        root.pendingHyprlock = {
+            bg: background,
+            card: backgroundAlt,
+            surface: root.mix(background, accent, 0.15),
+            fg: foreground,
+            fgMuted: root.mix(foreground, background, 0.4),
+            accent: accent,
+            border: root.mix(background, "#ffffff", 0.12),
+            danger: Colors.danger.toString()
+        }
+
         root.writeFootTheme({
             background: background,
             foreground: root.mix(foreground, "#ffffff", 0.1),
@@ -147,8 +158,9 @@ QtObject {
         extractProc.running = true
     }
 
-    // ---- foot terminal ----
+    // ---- foot terminal & hyprlock ----
     property var pendingFoot: null
+    property var pendingHyprlock: null
     property Process footWriteProc: Process { command: [] }
     property Process footReloadProc: Process { command: ["pkill", "-SIGUSR1", "foot"] }
 
@@ -193,9 +205,24 @@ QtObject {
             "bright6=" + strip(c.color14) + "\n" +
             "bright7=" + strip(c.color15) + "\n"
 
+        const hl = root.pendingHyprlock
+        const rgbaHex = (hex, alpha) => "rgba(" + strip(hex).substring(0, 6) + alpha + ")"
+        const hyprlockContent = hl ? (
+            "$hl_bg = " + rgbaHex(hl.bg, "ff") + "\n" +
+            "$hl_card = " + rgbaHex(hl.card, "d1") + "\n" +
+            "$hl_surface = " + rgbaHex(hl.surface, "cc") + "\n" +
+            "$hl_fg = " + rgbaHex(hl.fg, "ff") + "\n" +
+            "$hl_fg_muted = " + rgbaHex(hl.fgMuted, "ff") + "\n" +
+            "$hl_accent = " + rgbaHex(hl.accent, "ff") + "\n" +
+            "$hl_border = " + rgbaHex(hl.border, "ff") + "\n" +
+            "$hl_danger = " + rgbaHex(hl.danger, "ff") + "\n"
+        ) : ""
+
         footWriteProc.command = [
             "sh", "-c",
-            'mkdir -p "$HOME/.config/foot" && cat > "$HOME/.config/foot/colors-dynamic.ini" << EOF\n' + iniContent + 'EOF'
+            'mkdir -p "$HOME/.config/foot" "$HOME/.config/hypr"\n' +
+            'cat > "$HOME/.config/foot/colors-dynamic.ini" << \'EOF\'\n' + iniContent + 'EOF\n' +
+            (hyprlockContent !== "" ? 'cat > "$HOME/.config/hypr/hyprlock-colors.conf" << \'EOF\'\n' + hyprlockContent + 'EOF\n' : '')
         ]
         footWriteProc.running = true
         footReloadDelay.restart()

@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     Variants {
@@ -16,19 +17,24 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: PowerMenuState.visible
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: PowerMenuState.visible
+            }
 
             anchors { top: true; bottom: true; left: true; right: true }
-            color: "#cc11111b"
+            color: Qt.rgba(0.067, 0.067, 0.106, 0.80 * fx.cardOpacity)
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: PowerMenuState.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             function close() { PowerMenuState.visible = false }
 
             Item {
                 anchors.fill: parent
-                focus: powerWindow.visible
+                focus: PowerMenuState.visible
                 Keys.onEscapePressed: powerWindow.close()
 
                 MouseArea { anchors.fill: parent; onClicked: powerWindow.close() }
@@ -36,14 +42,17 @@ Scope {
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 20
+                    opacity: fx.cardOpacity
+                    scale: fx.cardScale
+                    transform: Translate { y: fx.cardY }
 
                     Repeater {
                         model: [
-                            { icon: "󰤄", label: I18n.t("powerLock"),     cmd: ["hyprlock"] },
-                            { icon: "󰤁", label: I18n.t("powerSleep"),    cmd: ["systemctl", "suspend"] },
-                            { icon: "󰑐", label: I18n.t("powerRestart"),  cmd: ["systemctl", "reboot"] },
-                            { icon: "󰐥", label: I18n.t("powerShutdown"), cmd: ["systemctl", "poweroff"] },
-                            { icon: "󰍃", label: I18n.t("powerLogout"),   cmd: ["hyprctl", "dispatch", "exit"] }
+                            { icon: "󰤄", label: I18n.t("powerLock"),     action: "lock", cmd: [] },
+                            { icon: "󰤁", label: I18n.t("powerSleep"),    action: "",     cmd: ["systemctl", "suspend"] },
+                            { icon: "󰑐", label: I18n.t("powerRestart"),  action: "",     cmd: ["systemctl", "reboot"] },
+                            { icon: "󰐥", label: I18n.t("powerShutdown"), action: "",     cmd: ["systemctl", "poweroff"] },
+                            { icon: "󰍃", label: I18n.t("powerLogout"),   action: "",     cmd: ["hyprctl", "dispatch", "exit"] }
                         ]
 
                         delegate: Rectangle {
@@ -78,9 +87,13 @@ Scope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    confirmProcess.command = modelData.cmd
-                                    confirmProcess.running = true
                                     powerWindow.close()
+                                    if (modelData.action === "lock") {
+                                        LockState.lock()
+                                    } else {
+                                        confirmProcess.command = modelData.cmd
+                                        confirmProcess.running = true
+                                    }
                                 }
                             }
                         }

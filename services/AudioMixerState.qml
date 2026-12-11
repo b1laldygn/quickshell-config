@@ -27,7 +27,7 @@ QtObject {
                     sinkDebounce.restart()
                 }
                 if (line.includes("sink-input")) {
-                    if (root.visible || AudioDeviceListState.visible) {
+                    if (root.visible || AudioDeviceListState.visible || ControlCenterState.visible) {
                         streamDebounce.restart()
                     }
                 }
@@ -143,7 +143,7 @@ QtObject {
                 if (match) {
                     const newVol = parseInt(match[1]) / 100
                     if (root.initialized && !root.anyDragging && Math.abs(newVol - root.masterVolume) > 0.001) {
-                        if (!root.visible && !AudioDeviceListState.visible) {
+                        if (!root.visible && !AudioDeviceListState.visible && !ControlCenterState.visible) {
                             OsdService.show("volume", newVol)
                         }
                     }
@@ -161,7 +161,7 @@ QtObject {
             onStreamFinished: {
                 const muted = this.text.includes("yes")
                 if (root.initialized && !root.anyDragging && muted !== root.masterMuted) {
-                    if (!root.visible && !AudioDeviceListState.visible) {
+                    if (!root.visible && !AudioDeviceListState.visible && !ControlCenterState.visible) {
                         OsdService.show("volume", muted ? 0 : root.masterVolume)
                     }
                 }

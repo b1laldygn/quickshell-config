@@ -55,7 +55,7 @@ Item {
         root.isOpen = false
         return
     }
-    root.selectedIndex = 1
+    root.selectedIndex = root.windowList.length > 1 ? 1 : 0
     root.isOpen = true
 }
 

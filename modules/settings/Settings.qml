@@ -1472,6 +1472,63 @@ Scope {
                                             stepValue: modelData.step
                                         }
                                     }
+
+                                    Divider {}
+
+                                    SectionTitle { text: I18n.t("weatherLocation") }
+
+                                    SubLabel { text: I18n.t("weatherLocationHint") }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        FieldBox {
+                                            id: weatherLocField
+                                            placeholder: I18n.t("weatherLocationPlaceholder")
+                                            onAccepted: {
+                                                SettingsState.weatherLocation = text.trim()
+                                                SettingsState.save()
+                                            }
+                                        }
+
+                                        Binding {
+                                            target: weatherLocField
+                                            property: "text"
+                                            value: SettingsState.weatherLocation
+                                            when: !weatherLocField.focused
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: weatherApplyTxt.implicitWidth + 20
+                                            implicitHeight: 30
+                                            radius: 6
+                                            color: Colors.accent
+
+                                            Text {
+                                                id: weatherApplyTxt
+                                                anchors.centerIn: parent
+                                                text: I18n.t("apply")
+                                                color: Colors.accentText
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    SettingsState.weatherLocation = weatherLocField.text.trim()
+                                                    SettingsState.save()
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    SubLabel {
+                                        visible: WeatherState.cityName !== ""
+                                        text: I18n.t("currentLabel") + ": " + WeatherState.cityName + " (" + Math.round(WeatherState.tempC) + "°C)"
+                                    }
                                 }
                             }
                         }

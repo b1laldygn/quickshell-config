@@ -127,7 +127,6 @@ install_packages() {
             local apt_pkgs=(
                 hyprland
                 quickshell
-                hyprlock
                 hypridle
                 swww
                 foot
@@ -138,6 +137,7 @@ install_packages() {
                 slurp
                 brightnessctl
                 curl
+                jq
                 network-manager
                 network-manager-gnome
                 bluez
@@ -209,7 +209,6 @@ install_packages() {
             local pacman_pkgs=(
                 hyprland
                 quickshell
-                hyprlock
                 hypridle
                 swww
                 foot
@@ -220,6 +219,7 @@ install_packages() {
                 slurp
                 brightnessctl
                 curl
+                jq
                 networkmanager
                 nm-connection-editor
                 bluez
@@ -368,19 +368,24 @@ setup_environment() {
     mkdir -p "$HOME/Pictures/wallpaper"
     mkdir -p "$HOME/.cache/quickshell/wallpaper-thumbs"
 
-    # Hyprland script çalıştırma izinleri
+    # Hyprland & Quickshell script çalıştırma izinleri
     if [[ -d "$HYPR_TARGET/scripts" ]]; then
         chmod +x "$HYPR_TARGET/scripts/"*.sh 2>/dev/null || true
         ok "Hyprland script izinleri ayarlandı."
+    fi
+    if [[ -d "$QS_TARGET/scripts" ]]; then
+        chmod +x "$QS_TARGET/scripts/"*.sh 2>/dev/null || true
+        ok "Quickshell script izinleri ayarlandı."
     fi
 
     # .desktop girişi — Ekran Yöneticisi (SDDM, GDM, LightDM)
     local desktop_name="hyprland-quickshell.desktop"
     local desktop_content="[Desktop Entry]
 Name=Hyprland (Quickshell)
-Comment=Hyprland with Quickshell shell configuration
-Exec=/usr/bin/Hyprland
+Comment=Hyprland Wayland Compositor with Quickshell and custom config
+Exec=Hyprland -c $HYPR_TARGET/hyprland-quickshell.conf
 Type=Application
+DesktopNames=Hyprland
 Keywords=tiling;wayland;hyprland;quickshell;"
 
     local user_sessions_dir="$HOME/.local/share/wayland-sessions"
@@ -395,6 +400,15 @@ Keywords=tiling;wayland;hyprland;quickshell;"
         ok ".desktop oluşturuldu (sistem): $system_sessions_dir/$desktop_name"
     else
         info "Sistem .desktop atlandı. Kullanıcı konumu ekran yöneticisi tarafından okunabiliyorsa yeterlidir."
+    fi
+
+    # SDDM yerine tty1 autologin + Quickshell kilit ekranlı açılış
+    if [[ -x "$QS_TARGET/scripts/setup-tty-autologin.sh" ]]; then
+        if confirm "SDDM devre dışı bırakılıp tty1 otomatik giriş + Quickshell kilit ekranlı açılış kurulsun mu?"; then
+            "$QS_TARGET/scripts/setup-tty-autologin.sh"
+        else
+            info "tty1 otomatik giriş kurulumu atlandı (elle kurmak için: $QS_TARGET/scripts/setup-tty-autologin.sh)."
+        fi
     fi
 
     # Kullanıcı PipeWire servisleri
@@ -420,7 +434,7 @@ Keywords=tiling;wayland;hyprland;quickshell;"
 health_check() {
     section "Bağımlılık ve Sağlık Kontrolü"
 
-    local required_cmds=(hyprland quickshell hyprlock hypridle swww-daemon foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy cliphist curl grim slurp)
+    local required_cmds=(hyprland quickshell hypridle swww-daemon foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy cliphist curl jq grim slurp)
     local missing_cmds=()
     for c in "${required_cmds[@]}"; do
         if ! command -v "$c" &>/dev/null; then
@@ -467,12 +481,10 @@ if t.count('{') != t.count('}'):
     fi
 
     # Hyprland config kontrolü
-    if [[ -f "$HYPR_TARGET/hyprland.conf" && -f "$HYPR_TARGET/hyprland-quickshell.conf" ]]; then
-        if grep -q "hyprland-quickshell.conf" "$HYPR_TARGET/hyprland.conf"; then
-            ok "hyprland.conf -> hyprland-quickshell.conf bağlantısı mevcut."
-        else
-            warn "hyprland.conf içinde 'source = ~/.config/hypr/hyprland-quickshell.conf' satırı görünmüyor."
-        fi
+    if [[ -f "$HYPR_TARGET/hyprland-quickshell.conf" ]]; then
+        ok "Hyprland Quickshell yapılandırması mevcut ($HYPR_TARGET/hyprland-quickshell.conf)."
+    else
+        warn "hyprland-quickshell.conf bulunamadı ($HYPR_TARGET/hyprland-quickshell.conf)."
     fi
 }
 

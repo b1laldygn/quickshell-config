@@ -18,13 +18,14 @@ Item {
     readonly property real cardOpacity: {
         if (style === "none") return 1
         if (style === "fade") return Math.max(0, Math.min(1, progress))
-        return Math.max(0, Math.min(1, progress * 1.4))
+        return Math.max(0, Math.min(1, progress * 1.35))
     }
 
     readonly property real cardY: {
         switch (style) {
-        case "slide": return (1 - progress) * -26
+        case "slide": return (1 - progress) * -24
         case "drop": return (1 - progress) * -70
+        case "fade": return (1 - progress) * -10
         default: return 0
         }
     }
@@ -32,18 +33,37 @@ Item {
     readonly property real cardScale: {
         switch (style) {
         case "scale": return 0.9 + 0.1 * progress
-        case "pop": return 0.75 + 0.25 * progress
+        case "pop": return 0.78 + 0.22 * progress
+        case "slide":
+        case "fade": return 0.96 + 0.04 * progress
         default: return 1
         }
     }
 
     function easingFor(opening) {
-        if (!opening) return Easing.InCubic
+        if (!opening) return Easing.InOutCubic
         switch (style) {
         case "pop": return Easing.OutBack
         case "drop": return Easing.OutBounce
-        default: return Easing.OutCubic
+        default: return Easing.OutQuint
         }
+    }
+
+    function runTransition(opening) {
+        anim.stop()
+        if (opening) shown = true
+
+        if (style === "none" || baseDuration <= 0) {
+            progress = opening ? 1 : 0
+            if (!opening) shown = false
+            return
+        }
+
+        anim.to = opening ? 1 : 0
+        anim.duration = opening ? Math.max(240, baseDuration) : Math.max(160, Math.round(baseDuration * 0.75))
+        anim.easing.type = easingFor(opening)
+        if (opening && style === "pop") anim.easing.overshoot = 1.4
+        anim.restart()
     }
 
     NumberAnimation {
@@ -55,27 +75,16 @@ Item {
         }
     }
 
-    onOpenChanged: {
-        anim.stop()
-        if (open) shown = true
+    onOpenChanged: runTransition(open)
 
-        if (style === "none" || baseDuration <= 0) {
-            progress = open ? 1 : 0
-            if (!open) shown = false
-            return
-        }
-
-        anim.to = open ? 1 : 0
-        anim.duration = open ? baseDuration : Math.round(baseDuration * 0.7)
-        anim.easing.type = easingFor(open)
-        if (open && style === "pop") anim.easing.overshoot = 1.5
-        anim.restart()
-    }
-
+    // LazyMod ilk kez yüklediğinde açılış animasyonunun yine oynamasını sağla
     Component.onCompleted: {
         if (open) {
             shown = true
-            progress = 1
+            progress = 0
+            Qt.callLater(() => {
+                if (fx.open) fx.runTransition(true)
+            })
         }
     }
 }

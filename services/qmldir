@@ -30,3 +30,4 @@ singleton SystemMonitorState 1.0 SystemMonitorState.qml
 singleton ScratchpadState 1.0 ScratchpadState.qml
 singleton ControlCenterState 1.0 ControlCenterState.qml
 singleton NowPlayingState 1.0 NowPlayingState.qml
+singleton LockState 1.0 LockState.qml

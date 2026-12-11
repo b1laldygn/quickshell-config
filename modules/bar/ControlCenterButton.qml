@@ -37,6 +37,7 @@ Rectangle {
             CalendarState.visible = false
             ScratchpadState.visible = false
             NowPlayingState.visible = false
+            NotificationService.centerVisible = false
             ControlCenterState.toggle()
         }
     }

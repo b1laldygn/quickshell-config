@@ -9,7 +9,7 @@ RowLayout {
     spacing: 6
 
     Repeater {
-        model: 10
+        model: 5
 
         Rectangle {
             id: wsButton
@@ -28,20 +28,24 @@ RowLayout {
                 return fw?.id === wsId && fw?.lastIpcObject?.monitor === root.screenName
             }
 
-            implicitWidth: 24
+            implicitWidth: isActive ? 30 : 24
             implicitHeight: 20
-            radius: 5
+            radius: 6
             color: isActive ? Colors.accent : (hovered ? Colors.hover : (isOccupied ? Colors.active : "transparent"))
             border.color: Colors.border
             border.width: isOccupied && !isActive ? 1 : 0
 
-            Behavior on color {
-                ColorAnimation { duration: 150 }
+            Behavior on implicitWidth {
+                NumberAnimation { duration: 220; easing.type: Easing.OutQuint }
             }
 
-            scale: isActive ? 1.05 : 1.0
+            Behavior on color {
+                ColorAnimation { duration: 180 }
+            }
+
+            scale: isActive ? 1.04 : (hovered ? 1.03 : 1.0)
             Behavior on scale {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 200; easing.type: Easing.OutQuint }
             }
 
             Text {

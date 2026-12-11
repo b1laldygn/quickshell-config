@@ -20,6 +20,7 @@ import "root:/modules/settings"
 import "root:/modules/scratchpad"
 import "root:/modules/controlcenter"
 import "root:/modules/wallpaper"
+import "root:/modules/lockscreen"
 
 ShellRoot {
     // İlk açılışa kadar ağır PanelWindow modüllerini belleğe yüklemeyen tembel yükleyici
@@ -34,6 +35,7 @@ ShellRoot {
     Bar {}
     NotificationDaemon {}
     Osd {}
+    LockScreen {}
     DesktopWidgets {}
     ClockWidget {}
     SystemWidget {}
@@ -55,6 +57,7 @@ ShellRoot {
     SettingsIpc {}
     ScratchpadIpc {}
     ControlCenterIpc {}
+    LockIpc {}
 
     // ── Lazy-loaded açılır paneller ve overlay'ler ─────────────────────────
     LazyMod { trigger: NotificationService.centerVisible; source: "root:/modules/notifications/NotificationCenter.qml" }
@@ -70,9 +73,9 @@ ShellRoot {
     LazyMod { trigger: CalendarState.visible; source: "root:/modules/calendar/Calendar.qml" }
     LazyMod { trigger: KeybindsState.visible; source: "root:/modules/keybinds/KeybindsOverlay.qml" }
     LazyMod { trigger: AudioMixerState.visible; source: "root:/modules/mixer/AudioMixer.qml" }
-    LazyMod { trigger: AltTabState.visible; source: "root:/modules/alttab/AltTabOverlay.qml" }
+    LazyMod { trigger: AltTabState.isOpen; source: "root:/modules/alttab/AltTabOverlay.qml" }
     LazyMod { trigger: WeatherPanelState.visible; source: "root:/modules/weather/WeatherPanel.qml" }
-    LazyMod { trigger: SettingsState.visible; source: "root:/modules/settings/Settings.qml" }
+    LazyMod { trigger: SettingsState.settingsVisible; source: "root:/modules/settings/Settings.qml" }
     LazyMod { trigger: ScratchpadState.visible; source: "root:/modules/scratchpad/ScratchpadDrawer.qml" }
     LazyMod { trigger: ControlCenterState.visible; source: "root:/modules/controlcenter/ControlCenter.qml" }
     LazyMod { trigger: NowPlayingState.visible; source: "root:/modules/media/NowPlayingPanel.qml" }

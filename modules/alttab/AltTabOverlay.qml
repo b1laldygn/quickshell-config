@@ -21,14 +21,23 @@ Scope {
             color: "#aa11111b"
 
             WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: AltTabState.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-            // --- DIŞARI TIKLANDIĞINDA KAPANMASI İÇİN MOUSEAREA BURAYA EKLENDİ ---
-            MouseArea {
+            Item {
                 anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: AltTabState.cancel()
-            }
-            // -----------------------------------------------------------------
+                focus: AltTabState.isOpen
+                Keys.onEscapePressed: AltTabState.cancel()
+                Keys.onLeftPressed: AltTabState.prev()
+                Keys.onRightPressed: AltTabState.next()
+                Keys.onReturnPressed: AltTabState.commit()
+
+                // --- DIŞARI TIKLANDIĞINDA KAPANMASI İÇİN MOUSEAREA BURAYA EKLENDİ ---
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: AltTabState.cancel()
+                }
+                // -----------------------------------------------------------------
 
             Rectangle {
                 anchors.centerIn: parent
@@ -118,6 +127,7 @@ Scope {
                         font.italic: true
                     }
                 }
+            }
             }
         }
     }

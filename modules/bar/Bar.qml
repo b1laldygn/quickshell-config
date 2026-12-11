@@ -26,7 +26,7 @@ Scope {
             implicitHeight: Math.round(SettingsState.barHeight * SettingsState.scaleFactor)
             color: Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, SettingsState.barOpacity / 100)
 
-            // Sol: hızlı erişim ikonları + batarya
+            // Sol: Kontrol Merkezi + durum özetleri
             RowLayout {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
@@ -34,8 +34,6 @@ Scope {
                 spacing: 10
 
                 ControlCenterButton {}
-
-                QuickToggles {}
 
                 BatteryIndicator {
                     visible: SettingsState.showBattery && Battery.available

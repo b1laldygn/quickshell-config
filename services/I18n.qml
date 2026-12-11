@@ -204,7 +204,19 @@ QtObject {
             animSlide: "Yukarıdan kayma",
             animScale: "Büyüme",
             animPop: "Zıplama",
-            animDrop: "Düşme (sekmeli)"
+            animDrop: "Düşme (sekmeli)",
+            enterPassword: "Parola girin...",
+            checkingPassword: "Doğrulanıyor...",
+            wrongPassword: "Hatalı parola, tekrar deneyin",
+            capsLockOn: "Caps Lock açık",
+            unlock: "Kilidi Aç",
+            goodMorning: "Günaydın",
+            goodAfternoon: "İyi günler",
+            goodEvening: "İyi akşamlar",
+            goodNight: "İyi geceler",
+            weatherLocation: "Hava Durumu Konumu",
+            weatherLocationHint: "Boş bırakırsanız konum otomatik algılanır (örn. Istanbul, Ankara)",
+            weatherLocationPlaceholder: "Otomatik (veya şehir adı)"
         },
         en: {
             settings: "Settings",
@@ -404,7 +416,19 @@ QtObject {
             animSlide: "Slide down",
             animScale: "Grow",
             animPop: "Pop",
-            animDrop: "Drop (bounce)"
+            animDrop: "Drop (bounce)",
+            enterPassword: "Enter password...",
+            checkingPassword: "Authenticating...",
+            wrongPassword: "Incorrect password, try again",
+            capsLockOn: "Caps Lock is on",
+            unlock: "Unlock",
+            goodMorning: "Good morning",
+            goodAfternoon: "Good afternoon",
+            goodEvening: "Good evening",
+            goodNight: "Good night",
+            weatherLocation: "Weather Location",
+            weatherLocationHint: "Leave empty for automatic detection (e.g. Istanbul, London)",
+            weatherLocationPlaceholder: "Auto (or city name)"
         }
     })
 

@@ -14,6 +14,7 @@ QtObject {
     property int humidity: 0
     property real windKmh: 0
     property string cityName: ""
+    property bool _pendingRefresh: false
 
     function mapIcon(code) {
         const c = parseInt(code)
@@ -28,8 +29,14 @@ QtObject {
         return "󰖐"
     }
 
+    function buildUrl() {
+        const loc = (SettingsState.weatherLocation || "").trim()
+        if (!loc) return "https://wttr.in/?format=j1"
+        return "https://wttr.in/" + encodeURIComponent(loc) + "?format=j1"
+    }
+
     property Process fetchProc: Process {
-        command: ["curl", "-s", "-m", "10", "wttr.in/?format=j1"]
+        command: []
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -48,10 +55,31 @@ QtObject {
                 }
             }
         }
+        onExited: {
+            if (root._pendingRefresh) {
+                root._pendingRefresh = false
+                root.refresh()
+            }
+        }
     }
 
     function refresh() {
+        if (fetchProc.running) {
+            root._pendingRefresh = true
+            return
+        }
+        fetchProc.command = ["curl", "-s", "-m", "10", root.buildUrl()]
         fetchProc.running = true
+    }
+
+    property Connections settingsConn: Connections {
+        target: SettingsState
+        function onWeatherLocationChanged() {
+            if (SettingsState.loaded) root.refresh()
+        }
+        function onLoadedChanged() {
+            if (SettingsState.loaded) root.refresh()
+        }
     }
 
     property Timer refreshTimer: Timer {

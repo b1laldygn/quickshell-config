@@ -31,6 +31,7 @@ QtObject {
     property int volumePollInterval: 50
     property int brightnessPollInterval: 50
     property int weatherRefreshMinutes: 30
+    property string weatherLocation: ""
 
     // ---- Duvar kağıdı ----
     property string wallpaperTransition: "fade"
@@ -84,7 +85,7 @@ QtObject {
         "showNotificationBell", "showSysTray",
         "useDynamicTheme", "fixedAccentColor", "fixedBackgroundColor", "language",
         "barHeight", "barOpacity", "guiScale",
-        "volumePollInterval", "brightnessPollInterval", "weatherRefreshMinutes",
+        "volumePollInterval", "brightnessPollInterval", "weatherRefreshMinutes", "weatherLocation",
         "wallpaperTransition", "wallpaperTransitionDuration", "wallpaperDir",
         "showDesktopWidgets", "desktopWidgetCorner",
         "showClockWidget", "clockStyle", "clockWidgetCorner",
