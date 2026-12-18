@@ -11,7 +11,7 @@ win_class="$(printf '%s' "$win_json" | jq -r '.class // ""')"
 
 # Zaten float ise doğrudan tile moda döndür
 if [[ "$is_floating" == "true" ]]; then
-    hyprctl dispatch togglefloating >/dev/null
+    hyprctl dispatch "hl.dsp.window.float({ action = 'toggle' })" >/dev/null
     exit 0
 fi
 
@@ -30,8 +30,8 @@ case "$win_class" in
         target_h=520
         ;;
     *)
-        target_w=960
-        target_h=600
+        target_w=1000
+        target_h=700
         ;;
 esac
 
@@ -45,4 +45,4 @@ if [[ -n "$mon_dims" ]]; then
     (( target_h > max_h )) && target_h=$max_h
 fi
 
-hyprctl --batch "dispatch togglefloating ; dispatch resizeactive exact ${target_w} ${target_h} ; dispatch centerwindow" >/dev/null
+hyprctl --batch "dispatch hl.dsp.window.float({ action = 'toggle' }) ; dispatch hl.dsp.window.resize({ x = ${target_w}, y = ${target_h} }) ; dispatch hl.dsp.window.center()" >/dev/null

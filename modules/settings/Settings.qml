@@ -1,6 +1,7 @@
 // modules/settings/Settings.qml
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "root:/config"
@@ -25,10 +26,145 @@ Scope {
 
             property string tab: "appearance"
 
-            onVisibleChanged: if (visible) TimeSettings.refresh()
+            onVisibleChanged: {
+                if (visible) {
+                    TimeSettings.refresh()
+                    if (tab === "shortcuts") refreshShortcuts()
+                } else {
+                    capturingKeys = false
+                    editingLine = -1
+                }
+            }
             onTabChanged: {
                 flick.contentY = 0
+                capturingKeys = false
                 if (tab === "datetime") TimeSettings.refresh()
+                if (tab === "shortcuts") refreshShortcuts()
+            }
+
+            // ---- Kısayol düzenleyici durumu ----
+            property var shortcutList: []
+            property string shortcutSearch: ""
+            property int editingLine: -1
+            property string editCombo: ""
+            property string editCmd: ""
+            property bool showAddShortcut: false
+            property string newCombo: "SUPER + "
+            property string newCmd: ""
+            property string newDesc: ""
+            property bool capturingKeys: false
+            property string captureTarget: "edit" // "edit" | "add"
+            property string shortcutStatus: ""
+
+            property Process shortcutReadProc: Process {
+                command: ["sh", "-c", 'exec python3 "$HOME/.config/hypr/scripts/manage-keybinds.py" list']
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        try {
+                            const parsed = JSON.parse(this.text.trim())
+                            if (Array.isArray(parsed)) settingsWindow.shortcutList = parsed
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            property Process shortcutWriteProc: Process {
+                command: []
+                onExited: (code) => {
+                    if (code === 0) {
+                        settingsWindow.shortcutStatus = I18n.t("shortcutsReloaded")
+                        shortcutStatusTimer.restart()
+                        settingsWindow.refreshShortcuts()
+                        KeybindsState.refresh()
+                    }
+                }
+            }
+
+            property Timer shortcutStatusTimer: Timer {
+                interval: 2500
+                onTriggered: settingsWindow.shortcutStatus = ""
+            }
+
+            function refreshShortcuts() {
+                if (!shortcutReadProc.running) shortcutReadProc.running = true
+            }
+
+            function saveEditedShortcut(lineNum, isExec) {
+                const combo = editCombo.trim()
+                if (!combo) return
+                const args = ["python3", (Quickshell.env("HOME") || "/home/bilal") + "/.config/hypr/scripts/manage-keybinds.py", "update", String(lineNum), combo]
+                if (isExec && editCmd.trim().length > 0) args.push(editCmd.trim())
+                shortcutWriteProc.command = args
+                shortcutWriteProc.running = true
+                editingLine = -1
+                capturingKeys = false
+            }
+
+            function addNewShortcut() {
+                const combo = newCombo.trim()
+                const cmd = newCmd.trim()
+                if (!combo || !cmd) return
+                const args = ["python3", (Quickshell.env("HOME") || "/home/bilal") + "/.config/hypr/scripts/manage-keybinds.py", "add", combo, cmd]
+                if (newDesc.trim().length > 0) args.push(newDesc.trim())
+                shortcutWriteProc.command = args
+                shortcutWriteProc.running = true
+                showAddShortcut = false
+                newCombo = "SUPER + "
+                newCmd = ""
+                newDesc = ""
+                capturingKeys = false
+            }
+
+            function deleteShortcut(lineNum) {
+                shortcutWriteProc.command = ["python3", (Quickshell.env("HOME") || "/home/bilal") + "/.config/hypr/scripts/manage-keybinds.py", "delete", String(lineNum)]
+                shortcutWriteProc.running = true
+                editingLine = -1
+                capturingKeys = false
+            }
+
+            function formatCapturedCombo(event) {
+                const ignoreKeys = [
+                    Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_Shift, Qt.Key_Control,
+                    Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta
+                ]
+                if (ignoreKeys.indexOf(event.key) !== -1) return ""
+
+                const mods = []
+                if (event.modifiers & Qt.MetaModifier) mods.push("SUPER")
+                if (event.modifiers & Qt.ControlModifier) mods.push("CTRL")
+                if (event.modifiers & Qt.AltModifier) mods.push("ALT")
+                if (event.modifiers & Qt.ShiftModifier) mods.push("SHIFT")
+
+                const keyMap = {
+                    [Qt.Key_Return]: "Return", [Qt.Key_Enter]: "Return",
+                    [Qt.Key_Escape]: "ESCAPE", [Qt.Key_Tab]: "Tab", [Qt.Key_Backtab]: "Tab",
+                    [Qt.Key_Space]: "space", [Qt.Key_Backspace]: "BackSpace",
+                    [Qt.Key_Delete]: "Delete", [Qt.Key_Left]: "left",
+                    [Qt.Key_Right]: "right", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down",
+                    [Qt.Key_Period]: "period", [Qt.Key_Comma]: "comma",
+                    [Qt.Key_Slash]: "slash", [Qt.Key_Backslash]: "backslash",
+                    [Qt.Key_Minus]: "minus", [Qt.Key_Equal]: "equal",
+                    [Qt.Key_BracketLeft]: "bracketleft", [Qt.Key_BracketRight]: "bracketright",
+                    [Qt.Key_Semicolon]: "semicolon", [Qt.Key_Apostrophe]: "apostrophe",
+                    [Qt.Key_Print]: "Print", [Qt.Key_Home]: "Home", [Qt.Key_End]: "End",
+                    [Qt.Key_PageUp]: "Prior", [Qt.Key_PageDown]: "Next"
+                }
+
+                let keyName = keyMap[event.key] || ""
+                if (!keyName) {
+                    if (event.key >= Qt.Key_F1 && event.key <= Qt.Key_F12) {
+                        keyName = "F" + (event.key - Qt.Key_F1 + 1)
+                    } else if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) {
+                        keyName = String.fromCharCode(event.key)
+                    } else if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z) {
+                        keyName = String.fromCharCode(event.key)
+                    } else if (event.text && event.text.trim().length === 1) {
+                        keyName = event.text.trim()
+                    }
+                }
+                if (!keyName) return ""
+                mods.push(keyName)
+                return mods.join(" + ")
             }
 
             // ---- Seçenek listeleri (dil değişince otomatik güncellenir) ----
@@ -38,6 +174,7 @@ Scope {
                 { key: "datetime", label: I18n.t("tabDateTime") },
                 { key: "overview", label: I18n.t("tabOverview") },
                 { key: "notifications", label: I18n.t("notificationsTitle") },
+                { key: "shortcuts", label: I18n.t("tabShortcuts") },
                 { key: "general", label: I18n.t("general") }            ]
             property var cornerOptions: [
                 { label: I18n.t("topLeft"), key: "top-left" },
@@ -529,9 +666,34 @@ Scope {
 
             // ---- Ekran ----
             Item {
+                id: rootFocusItem
                 anchors.fill: parent
                 focus: settingsWindow.visible
-                Keys.onEscapePressed: SettingsState.settingsVisible = false
+                Keys.onEscapePressed: {
+                    if (settingsWindow.capturingKeys) {
+                        settingsWindow.capturingKeys = false
+                    } else {
+                        SettingsState.settingsVisible = false
+                    }
+                }
+                Keys.onPressed: (event) => {
+                    if (!settingsWindow.capturingKeys) return
+                    if (event.key === Qt.Key_Escape) {
+                        settingsWindow.capturingKeys = false
+                        event.accepted = true
+                        return
+                    }
+                    const combo = settingsWindow.formatCapturedCombo(event)
+                    if (combo !== "") {
+                        if (settingsWindow.captureTarget === "add") {
+                            settingsWindow.newCombo = combo
+                        } else {
+                            settingsWindow.editCombo = combo
+                        }
+                        settingsWindow.capturingKeys = false
+                    }
+                    event.accepted = true
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -1412,6 +1574,397 @@ Scope {
                                                     if (blockInput.text.trim() !== "") {
                                                         NotificationService.blockApp(blockInput.text.trim())
                                                         blockInput.text = ""
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // =============== KISAYOLLAR ===============
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    visible: settingsWindow.tab === "shortcuts"
+                                    spacing: 12
+
+                                    SectionTitle { text: I18n.t("shortcutsSection") }
+
+                                    SubLabel {
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        text: I18n.t("shortcutsHint")
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        FieldBox {
+                                            id: shortcutSearchField
+                                            placeholder: I18n.t("shortcutSearch")
+                                            onEdited: settingsWindow.shortcutSearch = text
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: addScTxt.implicitWidth + 20
+                                            implicitHeight: 30
+                                            radius: 6
+                                            color: Colors.accent
+
+                                            Text {
+                                                id: addScTxt
+                                                anchors.centerIn: parent
+                                                text: "+ " + I18n.t("addShortcut")
+                                                color: Colors.accentText
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    settingsWindow.showAddShortcut = !settingsWindow.showAddShortcut
+                                                    settingsWindow.capturingKeys = false
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: settingsWindow.shortcutStatus !== ""
+                                        text: settingsWindow.shortcutStatus
+                                        color: Colors.accent
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+
+                                    // Yeni kısayol ekleme kutusu
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        visible: settingsWindow.showAddShortcut
+                                        implicitHeight: addBoxCol.implicitHeight + 20
+                                        radius: 10
+                                        color: Colors.surface0
+                                        border.color: Colors.accent
+                                        border.width: 1
+
+                                        ColumnLayout {
+                                            id: addBoxCol
+                                            anchors.fill: parent
+                                            anchors.margins: 10
+                                            spacing: 8
+
+                                            SubLabel { text: I18n.t("shortcutCombo") }
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 8
+
+                                                FieldBox {
+                                                    id: newComboField
+                                                    text: settingsWindow.newCombo
+                                                    placeholder: "SUPER + K"
+                                                    onEdited: settingsWindow.newCombo = text
+                                                }
+
+                                                Rectangle {
+                                                    implicitWidth: capNewTxt.implicitWidth + 16
+                                                    implicitHeight: 30
+                                                    radius: 6
+                                                    color: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "add")
+                                                        ? Colors.accent : Colors.backgroundAlt
+                                                    border.color: Colors.border
+                                                    border.width: 1
+
+                                                    Text {
+                                                        id: capNewTxt
+                                                        anchors.centerIn: parent
+                                                        text: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "add")
+                                                            ? I18n.t("pressKeys") : I18n.t("captureKeysBtn")
+                                                        color: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "add")
+                                                            ? Colors.accentText : "#F5F5F5"
+                                                        font.pixelSize: 11
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            settingsWindow.captureTarget = "add"
+                                                            settingsWindow.capturingKeys = !settingsWindow.capturingKeys
+                                                            rootFocusItem.forceActiveFocus()
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            SubLabel { text: I18n.t("shortcutCmd") }
+                                            FieldBox {
+                                                text: settingsWindow.newCmd
+                                                placeholder: "foot"
+                                                onEdited: settingsWindow.newCmd = text
+                                            }
+
+                                            SubLabel { text: I18n.t("shortcutDesc") }
+                                            FieldBox {
+                                                text: settingsWindow.newDesc
+                                                placeholder: "Terminal"
+                                                onEdited: settingsWindow.newDesc = text
+                                            }
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 8
+                                                Item { Layout.fillWidth: true }
+
+                                                Rectangle {
+                                                    implicitWidth: cancelAddTxt.implicitWidth + 18
+                                                    implicitHeight: 28
+                                                    radius: 6
+                                                    color: Colors.backgroundAlt
+                                                    Text {
+                                                        id: cancelAddTxt
+                                                        anchors.centerIn: parent
+                                                        text: I18n.t("cancelBtn")
+                                                        color: "#F5F5F5"
+                                                        font.pixelSize: 11
+                                                    }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            settingsWindow.showAddShortcut = false
+                                                            settingsWindow.capturingKeys = false
+                                                        }
+                                                    }
+                                                }
+
+                                                Rectangle {
+                                                    implicitWidth: saveAddTxt.implicitWidth + 18
+                                                    implicitHeight: 28
+                                                    radius: 6
+                                                    color: Colors.accent
+                                                    Text {
+                                                        id: saveAddTxt
+                                                        anchors.centerIn: parent
+                                                        text: I18n.t("saveBtn")
+                                                        color: Colors.accentText
+                                                        font.pixelSize: 11
+                                                        font.bold: true
+                                                    }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: settingsWindow.addNewShortcut()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Kısayol listesi
+                                    Repeater {
+                                        model: settingsWindow.shortcutList.filter(item => {
+                                            const q = settingsWindow.shortcutSearch.toLowerCase().trim()
+                                            if (q === "") return true
+                                            return (item.combo + " " + item.label + " " + item.execCmd + " " + item.action).toLowerCase().includes(q)
+                                        })
+
+                                        Rectangle {
+                                            id: scRow
+                                            Layout.fillWidth: true
+                                            readonly property bool isEditing: settingsWindow.editingLine === modelData.line
+                                            implicitHeight: scRowCol.implicitHeight + 16
+                                            radius: 8
+                                            color: Colors.surface0
+                                            border.color: isEditing ? Colors.accent : Colors.border
+                                            border.width: 1
+
+                                            ColumnLayout {
+                                                id: scRowCol
+                                                anchors.fill: parent
+                                                anchors.margins: 8
+                                                spacing: 8
+
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 10
+
+                                                    ColumnLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 2
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: modelData.label
+                                                            color: "#F5F5F5"
+                                                            font.pixelSize: 12
+                                                            font.bold: true
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: modelData.isExec ? modelData.execCmd : modelData.action
+                                                            color: Colors.foregroundMuted
+                                                            font.pixelSize: 10
+                                                            elide: Text.ElideRight
+                                                        }
+                                                    }
+
+                                                    Rectangle {
+                                                        implicitWidth: comboBadgeTxt.implicitWidth + 16
+                                                        implicitHeight: 26
+                                                        radius: 6
+                                                        color: Colors.backgroundAlt
+                                                        border.color: Colors.border
+                                                        border.width: 1
+
+                                                        Text {
+                                                            id: comboBadgeTxt
+                                                            anchors.centerIn: parent
+                                                            text: modelData.combo
+                                                            color: Colors.accent
+                                                            font.pixelSize: 11
+                                                            font.bold: true
+                                                        }
+                                                    }
+
+                                                    Rectangle {
+                                                        implicitWidth: editRowTxt.implicitWidth + 14
+                                                        implicitHeight: 26
+                                                        radius: 6
+                                                        color: scRow.isEditing ? Colors.accent : Colors.hover
+
+                                                        Text {
+                                                            id: editRowTxt
+                                                            anchors.centerIn: parent
+                                                            text: scRow.isEditing ? I18n.t("cancelBtn") : I18n.t("editBtn")
+                                                            color: scRow.isEditing ? Colors.accentText : "#F5F5F5"
+                                                            font.pixelSize: 11
+                                                        }
+
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                settingsWindow.capturingKeys = false
+                                                                if (scRow.isEditing) {
+                                                                    settingsWindow.editingLine = -1
+                                                                } else {
+                                                                    settingsWindow.editingLine = modelData.line
+                                                                    settingsWindow.editCombo = modelData.combo
+                                                                    settingsWindow.editCmd = modelData.execCmd
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                // Satır içi düzenleme alanı
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    visible: scRow.isEditing
+                                                    spacing: 6
+
+                                                    RowLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 8
+
+                                                        FieldBox {
+                                                            text: settingsWindow.editCombo
+                                                            placeholder: "SUPER + T"
+                                                            onEdited: settingsWindow.editCombo = text
+                                                        }
+
+                                                        Rectangle {
+                                                            implicitWidth: capEditTxt.implicitWidth + 14
+                                                            implicitHeight: 30
+                                                            radius: 6
+                                                            color: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "edit")
+                                                                ? Colors.accent : Colors.backgroundAlt
+                                                            border.color: Colors.border
+                                                            border.width: 1
+
+                                                            Text {
+                                                                id: capEditTxt
+                                                                anchors.centerIn: parent
+                                                                text: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "edit")
+                                                                    ? I18n.t("pressKeys") : I18n.t("captureKeysBtn")
+                                                                color: (settingsWindow.capturingKeys && settingsWindow.captureTarget === "edit")
+                                                                    ? Colors.accentText : "#F5F5F5"
+                                                                font.pixelSize: 11
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: {
+                                                                    settingsWindow.captureTarget = "edit"
+                                                                    settingsWindow.capturingKeys = !settingsWindow.capturingKeys
+                                                                    rootFocusItem.forceActiveFocus()
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+
+                                                    FieldBox {
+                                                        visible: modelData.isExec
+                                                        text: settingsWindow.editCmd
+                                                        placeholder: I18n.t("shortcutCmd")
+                                                        onEdited: settingsWindow.editCmd = text
+                                                    }
+
+                                                    RowLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 8
+
+                                                        Rectangle {
+                                                            visible: modelData.isExec
+                                                            implicitWidth: delScTxt.implicitWidth + 14
+                                                            implicitHeight: 26
+                                                            radius: 6
+                                                            color: Colors.danger
+
+                                                            Text {
+                                                                id: delScTxt
+                                                                anchors.centerIn: parent
+                                                                text: I18n.t("deleteBtn")
+                                                                color: "#ffffff"
+                                                                font.pixelSize: 11
+                                                                font.bold: true
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: settingsWindow.deleteShortcut(modelData.line)
+                                                            }
+                                                        }
+
+                                                        Item { Layout.fillWidth: true }
+
+                                                        Rectangle {
+                                                            implicitWidth: saveScTxt.implicitWidth + 18
+                                                            implicitHeight: 26
+                                                            radius: 6
+                                                            color: Colors.accent
+
+                                                            Text {
+                                                                id: saveScTxt
+                                                                anchors.centerIn: parent
+                                                                text: I18n.t("saveBtn")
+                                                                color: Colors.accentText
+                                                                font.pixelSize: 11
+                                                                font.bold: true
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: settingsWindow.saveEditedShortcut(modelData.line, modelData.isExec)
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }

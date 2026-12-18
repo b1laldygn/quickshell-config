@@ -149,8 +149,9 @@ Scope {
                             const g = t.lastIpcObject
                             if (!g || !g.at || !g.size) continue
 
+                            const addr = g.address || (t.address ? ("0x" + t.address) : "")
                             const w = {
-                                address: g.address || "",
+                                address: addr,
                                 appId: t.wayland?.appId || "",
                                 hypr: t,
                                 wl: t.wayland || null,
@@ -199,12 +200,12 @@ Scope {
 
             // ---- Eylemler ----
             function activateWorkspace(id) {
-                Hyprland.dispatch("workspace " + id)
+                Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
                 OverviewState.visible = false
             }
 
             function moveWindowToWorkspace(address, targetWsId) {
-                Hyprland.dispatch("movetoworkspacesilent " + targetWsId + ",address:" + address)
+                Hyprland.dispatch("hl.dsp.window.move({ workspace = " + targetWsId + ", window = 'address:" + address + "', silent = true })")
                 scheduleRefresh()
             }
 
@@ -217,18 +218,18 @@ Scope {
                 } else {
                     direction = dy > 0 ? "d" : "u"
                 }
-                Hyprland.dispatch("focuswindow address:" + draggedAddress)
-                Hyprland.dispatch("swapwindow " + direction)
+                Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + draggedAddress + "' })")
+                Hyprland.dispatch("hl.dsp.window.swap({ direction = '" + direction + "' })")
                 scheduleRefresh()
             }
 
             function closeWindow(address) {
-                Hyprland.dispatch("closewindow address:" + address)
+                Hyprland.dispatch("hl.dsp.window.close({ window = 'address:" + address + "' })")
                 scheduleRefresh()
             }
 
             function toggleFloating(address) {
-                Hyprland.dispatch("togglefloating address:" + address)
+                Hyprland.dispatch("hl.dsp.window.float({ action = 'toggle', window = 'address:" + address + "' })")
                 scheduleRefresh()
             }
 
@@ -320,7 +321,7 @@ Scope {
                 overviewWindow.dropTargetWsId = -1
 
                 if (dist < 8) {
-                    Hyprland.dispatch("focuswindow address:" + dragAddress)
+                    Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + dragAddress + "' })")
                     OverviewState.visible = false
                     dragActive = false
                     return
@@ -811,6 +812,11 @@ Scope {
                                                     overviewWindow.finishDrag(g.x, g.y)
                                                 }
 
+                                                onCanceled: {
+                                                    overviewWindow.dragActive = false
+                                                    overviewWindow.dropTargetWsId = -1
+                                                }
+
                                                 onClicked: (mouse) => {
                                                     if (mouse.button === Qt.RightButton) {
                                                         const g = chipMouse.mapToItem(null, mouse.x, mouse.y)
@@ -851,6 +857,7 @@ Scope {
                                                     id: closeArea
                                                     anchors.fill: parent
                                                     hoverEnabled: true
+                                                    preventStealing: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: overviewWindow.closeWindow(modelData.address)
                                                 }

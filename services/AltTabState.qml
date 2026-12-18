@@ -13,7 +13,7 @@ Item {
 
     Connections {
         target: Hyprland
-        onActiveToplevelChanged: {
+        function onActiveToplevelChanged() {
             const t = Hyprland.activeToplevel
             if (!t || !t.address) return
             const addr = t.address
@@ -81,7 +81,7 @@ Item {
         if (list.length > 0 && root.selectedIndex < list.length) {
             const t = list[root.selectedIndex]
             if (t && t.address) {
-                Hyprland.dispatch("focuswindow address:0x" + t.address)
+                Hyprland.dispatch("hl.dsp.focus({ window = 'address:0x" + t.address + "' })")
             }
         }
         root.isOpen = false  // 'visible' yerine 'isOpen'

@@ -26,9 +26,12 @@ QtObject {
     function applyWallpaper(path) {
         root.currentWallpaperPath = path
         applyProc.command = [
-            "swww", "img", path,
-            "--transition-type", SettingsState.wallpaperTransition,
-            "--transition-duration", String(SettingsState.wallpaperTransitionDuration)
+            "sh", "-c",
+            'if command -v swww >/dev/null 2>&1; then exec swww img "$1" --transition-type "$2" --transition-duration "$3"; elif command -v awww >/dev/null 2>&1; then exec awww img "$1" --transition-type "$2" --transition-duration "$3"; fi',
+            "_",
+            path,
+            SettingsState.wallpaperTransition,
+            String(SettingsState.wallpaperTransitionDuration)
         ]
         applyProc.running = true
 

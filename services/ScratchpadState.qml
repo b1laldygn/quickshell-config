@@ -109,9 +109,9 @@ QtObject {
     function stashActive() {
         if (dispatchProc.running) return
         if (root.activeAddress) {
-            dispatchProc.command = ["hyprctl", "dispatch", "movetoworkspacesilent", "special:scratchpad,address:" + root.activeAddress]
+            dispatchProc.command = ["hyprctl", "dispatch", "hl.dsp.window.move({ workspace = 'special:scratchpad', window = 'address:" + root.activeAddress + "', silent = true })"]
         } else {
-            dispatchProc.command = ["hyprctl", "dispatch", "movetoworkspacesilent", "special:scratchpad"]
+            dispatchProc.command = ["hyprctl", "dispatch", "hl.dsp.window.move({ workspace = 'special:scratchpad', silent = true })"]
         }
         dispatchProc.running = true
     }
@@ -121,7 +121,7 @@ QtObject {
         const wsId = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
         dispatchProc.command = [
             "hyprctl", "--batch",
-            "dispatch movetoworkspace " + wsId + ",address:" + address + "; dispatch focuswindow address:" + address
+            "dispatch hl.dsp.window.move({ workspace = " + wsId + ", window = 'address:" + address + "' }) ; dispatch hl.dsp.focus({ window = 'address:" + address + "' })"
         ]
         dispatchProc.running = true
         root.visible = false
@@ -129,7 +129,7 @@ QtObject {
 
     function closeWindow(address) {
         if (!address || dispatchProc.running) return
-        dispatchProc.command = ["hyprctl", "dispatch", "closewindow", "address:" + address]
+        dispatchProc.command = ["hyprctl", "dispatch", "hl.dsp.window.close({ window = 'address:" + address + "' })"]
         dispatchProc.running = true
     }
 

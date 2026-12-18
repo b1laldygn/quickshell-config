@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Hyprland (Quickshell Lua)
+Comment=Hyprland Wayland Compositor with Quickshell (Lua config)
+Exec=/usr/bin/start-hyprland -- --config /home/bilal/.config/hypr/hyprland-quickshell.lua
+TryExec=/usr/bin/start-hyprland
+Type=Application
+DesktopNames=Hyprland
+Keywords=tiling;wayland;compositor;quickshell;

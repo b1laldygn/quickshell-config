@@ -62,7 +62,7 @@ RowLayout {
                 hoverEnabled: true
                 onEntered: wsButton.hovered = true
                 onExited: wsButton.hovered = false
-                onClicked: Hyprland.dispatch("workspace " + wsButton.wsId)
+                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsButton.wsId + " })")
             }
         }
     }

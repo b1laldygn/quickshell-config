@@ -52,7 +52,7 @@ Scope {
                             { icon: "󰤁", label: I18n.t("powerSleep"),    action: "",     cmd: ["systemctl", "suspend"] },
                             { icon: "󰑐", label: I18n.t("powerRestart"),  action: "",     cmd: ["systemctl", "reboot"] },
                             { icon: "󰐥", label: I18n.t("powerShutdown"), action: "",     cmd: ["systemctl", "poweroff"] },
-                            { icon: "󰍃", label: I18n.t("powerLogout"),   action: "",     cmd: ["hyprctl", "dispatch", "exit"] }
+                            { icon: "󰍃", label: I18n.t("powerLogout"),   action: "",     cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] }
                         ]
 
                         delegate: Rectangle {
