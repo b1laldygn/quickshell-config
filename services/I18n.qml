@@ -231,6 +231,9 @@ QtObject {
             goodNight: "İyi geceler",
             weatherLocation: "Hava Durumu Konumu",
             weatherLocationHint: "Boş bırakırsanız konum otomatik algılanır (örn. Istanbul, Ankara)",
+            securitySection: "Güvenlik ve Açılış",
+            lockOnStart: "Açılışta şifre sor",
+            lockOnStartHint: "Oturum ilk başladığında kilit ekranını otomatik açar",
             weatherLocationPlaceholder: "Otomatik (veya şehir adı)"
         },
         en: {
@@ -458,6 +461,9 @@ QtObject {
             goodNight: "Good night",
             weatherLocation: "Weather Location",
             weatherLocationHint: "Leave empty for automatic detection (e.g. Istanbul, London)",
+            securitySection: "Security & Startup",
+            lockOnStart: "Ask for password on startup",
+            lockOnStartHint: "Automatically show the lock screen when the session starts",
             weatherLocationPlaceholder: "Auto (or city name)"
         }
     })

@@ -26,6 +26,7 @@ section() { printf "\n${BOLD}${CYAN}==> %s${NC}\n" "$*"; }
 MODE="symlink"          # symlink | copy | check-only
 SKIP_PACKAGES=false
 ASSUME_YES=false
+TTY_AUTOLOGIN=false
 
 usage() {
     cat <<EOF
@@ -36,7 +37,8 @@ Seçenekler:
   --copy            Config dosyalarını kopyala
   --check-only      Dosya değişikliği yapmadan sadece bağımlılık & sağlık kontrolü yap
   --skip-packages   Sistem paket kurulumunu atla
-  -y, --yes         Onay sorularını otomatik evet olarak yanıtla
+  --tty-autologin   SDDM yerine tty1 otomatik giriş + kilit ekranlı açılışı kur
+  -y, --yes         Onay sorularını otomatik evet olarak yanıtla (tty-autologin hariç)
   -h, --help        Bu yardımı göster
 EOF
 }
@@ -47,6 +49,7 @@ while [[ $# -gt 0 ]]; do
         --copy)          MODE="copy"; shift ;;
         --check-only)    MODE="check-only"; shift ;;
         --skip-packages) SKIP_PACKAGES=true; shift ;;
+        --tty-autologin) TTY_AUTOLOGIN=true; shift ;;
         -y|--yes)        ASSUME_YES=true; shift ;;
         -h|--help)       usage; exit 0 ;;
         *) err "Bilinmeyen parametre: $1"; usage; exit 1 ;;
@@ -86,6 +89,20 @@ confirm() {
     fi
     read -r -p "$prompt [E/h]: " ans
     [[ -z "$ans" || "$ans" =~ ^[EeYy]$ ]]
+}
+
+has_cmd() {
+    local cmd
+    for cmd in "$@"; do
+        if command -v "$cmd" &>/dev/null; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+has_nerd_font() {
+    command -v fc-list &>/dev/null && fc-list | grep -i "JetBrainsMono.*Nerd" >/dev/null
 }
 
 # --- 1. Dağıtım Algılama & Paket Kurulumu -------------------------------------
@@ -142,6 +159,7 @@ install_packages() {
                 python3
                 qml6-module-qt5compat-graphicaleffects
                 qml6-module-qtquick-layouts
+                qml6-module-qt-labs-folderlistmodel
                 network-manager
                 network-manager-gnome
                 bluez
@@ -154,12 +172,14 @@ install_packages() {
                 qt5ct
                 libnotify-bin
                 xdg-desktop-portal-hyprland
+                sound-theme-freedesktop
+                libglib2.0-bin
                 fonts-jetbrains-mono
             )
             local missing=()
             for pkg in "${apt_pkgs[@]}"; do
-                # Kaynaktan/manuel kurulmuş araçları (ör. swww) zaten binary varsa eksik sayma
-                if [[ "$pkg" == "swww" ]] && command -v swww &>/dev/null; then
+                # swww veya awww zaten binary olarak varsa swww paketini eksik sayma
+                if [[ "$pkg" == "swww" ]] && has_cmd swww awww; then
                     continue
                 fi
                 if ! dpkg -s "$pkg" &>/dev/null; then
@@ -192,7 +212,7 @@ install_packages() {
                                 cargo install swww
                                 ok "swww cargo ile kuruldu."
                             else
-                                warn "swww apt deposunda yok. Kurmak için: cargo install swww (veya GitHub LGFae/swww releases)"
+                                warn "swww apt deposunda yok. Kurmak için: cargo install swww (veya GitHub LGFae/swww / awww)"
                             fi
                         else
                             warn "Depoda bulunamadı (elle kurulmalı): $pkg"
@@ -227,6 +247,7 @@ install_packages() {
                 imagemagick
                 python
                 qt6-5compat
+                qt6-declarative
                 networkmanager
                 nm-connection-editor
                 bluez
@@ -240,12 +261,18 @@ install_packages() {
                 qt5ct
                 libnotify
                 xdg-desktop-portal-hyprland
+                sound-theme-freedesktop
+                glib2
                 ttf-jetbrains-mono-nerd
             )
             local missing=()
             for pkg in "${pacman_pkgs[@]}"; do
                 # quickshell-git kuruluysa quickshell'i eksik sayma
                 if [[ "$pkg" == "quickshell" ]] && (pacman -Qi quickshell &>/dev/null || pacman -Qi quickshell-git &>/dev/null); then
+                    continue
+                fi
+                # swww yerine awww (veya swww-git) kuruluysa eksik sayma
+                if [[ "$pkg" == "swww" ]] && (has_cmd swww awww || pacman -Qi awww &>/dev/null || pacman -Qi swww-git &>/dev/null); then
                     continue
                 fi
                 if ! pacman -Qi "$pkg" &>/dev/null; then
@@ -289,19 +316,17 @@ install_packages() {
             ;;
     esac
 
-    # Nerd Font yoksa otomatik kurma seçeneği (Debian/Ubuntu vb.)
-    if [[ "$SKIP_PACKAGES" == false ]] && command -v fc-list &>/dev/null; then
-        if ! fc-list | grep -qi "JetBrainsMono.*Nerd"; then
-            if command -v curl &>/dev/null && command -v tar &>/dev/null; then
-                if confirm "JetBrainsMono Nerd Font eksik. GitHub'dan ~/.local/share/fonts içine kurulsun mu?"; then
-                    local font_dir="$HOME/.local/share/fonts/JetBrainsMonoNerd"
-                    mkdir -p "$font_dir"
-                    if curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz" | tar -xJf - -C "$font_dir"; then
-                        fc-cache -f "$HOME/.local/share/fonts" &>/dev/null || true
-                        ok "JetBrainsMono Nerd Font kuruldu."
-                    else
-                        warn "Nerd Font indirilemedi, elle kurabilirsiniz."
-                    fi
+    # Nerd Font yoksa GitHub'dan kurma seçeneği
+    if command -v fc-list &>/dev/null && ! has_nerd_font; then
+        if command -v curl &>/dev/null && command -v tar &>/dev/null; then
+            if confirm "JetBrainsMono Nerd Font eksik. GitHub'dan ~/.local/share/fonts içine kurulsun mu?"; then
+                local font_dir="$HOME/.local/share/fonts/JetBrainsMonoNerd"
+                mkdir -p "$font_dir"
+                if curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz" | tar -xJf - -C "$font_dir"; then
+                    fc-cache -f "$HOME/.local/share/fonts" &>/dev/null || true
+                    ok "JetBrainsMono Nerd Font kuruldu."
+                else
+                    warn "Nerd Font indirilemedi, elle kurabilirsiniz."
                 fi
             fi
         fi
@@ -313,6 +338,7 @@ deploy_dir() {
     local src="$1"
     local dst="$2"
     local label="$3"
+    local backup=""
 
     # Kaynak ve hedef aynı fiziksel dizinse hiçbir şey yapma
     if [[ -e "$dst" ]]; then
@@ -330,24 +356,35 @@ deploy_dir() {
     if [[ -L "$dst" ]]; then
         rm -f "$dst"
     elif [[ -d "$dst" ]]; then
-        local backup="${dst}.bak.${BACKUP_STAMP}"
+        backup="${dst}.bak.${BACKUP_STAMP}"
         warn "Mevcut $label yedekleniyor -> $backup"
         mv "$dst" "$backup"
-        # Kişisel state dosyalarını yeni hedefe koru
-        for keep in settings.json pinned_clipboard.json; do
-            if [[ -f "$backup/$keep" && ! -f "$src/$keep" ]]; then
-                cp "$backup/$keep" "$src/$keep"
-                info "Kişisel veri korundu: $keep"
-            fi
-        done
     fi
 
     if [[ "$MODE" == "symlink" ]]; then
         ln -s "$src" "$dst"
         ok "$label symlink oluşturuldu: $dst -> $src"
+        if [[ -n "$backup" ]]; then
+            for keep in settings.json pinned_clipboard.json; do
+                if [[ -f "$backup/$keep" && ! -f "$src/$keep" ]]; then
+                    cp "$backup/$keep" "$src/$keep"
+                    info "Kişisel veri korundu: $keep"
+                elif [[ -f "$backup/$keep" && -f "$src/$keep" ]]; then
+                    info "Eski $keep yedeği korundu: $backup/$keep"
+                fi
+            done
+        fi
     else
         cp -a "$src" "$dst"
         ok "$label kopyalandı: $dst"
+        if [[ -n "$backup" ]]; then
+            for keep in settings.json pinned_clipboard.json; do
+                if [[ -f "$backup/$keep" ]]; then
+                    cp "$backup/$keep" "$dst/$keep"
+                    info "Kişisel veri korundu: $keep"
+                fi
+            done
+        fi
     fi
 }
 
@@ -371,28 +408,28 @@ deploy_configs() {
 setup_environment() {
     section "İzinler, Dizinler ve Servisler"
 
-    # Varsayılan duvar kağıdı & cache klasörleri
+    # Varsayılan duvar kağıdı, cache ve foot dizinleri
     mkdir -p "$HOME/Pictures/wallpaper"
     mkdir -p "$HOME/.cache/quickshell/wallpaper-thumbs"
     mkdir -p "$HOME/.config/foot"
 
     # Yeni sistemde foot.ini yoksa dinamik renk dosyasını dahil eden temel foot.ini oluştur
     if [[ ! -f "$HOME/.config/foot/foot.ini" ]]; then
-        cat > "$HOME/.config/foot/foot.ini" <<'EOF'
+        cat > "$HOME/.config/foot/foot.ini" <<EOF
 [main]
-include=~/.config/foot/colors-dynamic.ini
+include=$HOME/.config/foot/colors-dynamic.ini
 font=JetBrainsMono Nerd Font:size=11
 EOF
         ok "Varsayılan foot.ini oluşturuldu (colors-dynamic.ini dahil)."
     fi
 
-    # Hyprland & Quickshell script çalıştırma izinleri
+    # Hyprland & Quickshell script çalıştırma izinleri (.sh ve .py)
     if [[ -d "$HYPR_TARGET/scripts" ]]; then
-        chmod +x "$HYPR_TARGET/scripts/"*.sh 2>/dev/null || true
+        find "$HYPR_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
         ok "Hyprland script izinleri ayarlandı."
     fi
     if [[ -d "$QS_TARGET/scripts" ]]; then
-        chmod +x "$QS_TARGET/scripts/"*.sh 2>/dev/null || true
+        find "$QS_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
         ok "Quickshell script izinleri ayarlandı."
     fi
 
@@ -410,26 +447,36 @@ Keywords=tiling;wayland;hyprland;quickshell;"
     local system_sessions_dir="/usr/share/wayland-sessions"
 
     mkdir -p "$user_sessions_dir"
-    echo "$desktop_content" > "$user_sessions_dir/$desktop_name"
+    printf '%s\n' "$desktop_content" > "$user_sessions_dir/$desktop_name"
     ok ".desktop oluşturuldu (kullanıcı): $user_sessions_dir/$desktop_name"
 
     if confirm "Sistem geneli .desktop kurulsun mu? (sudo gerektirir — SDDM/GDM/LightDM için)"; then
-        echo "$desktop_content" | sudo tee "$system_sessions_dir/$desktop_name" > /dev/null
+        printf '%s\n' "$desktop_content" | sudo tee "$system_sessions_dir/$desktop_name" > /dev/null
         ok ".desktop oluşturuldu (sistem): $system_sessions_dir/$desktop_name"
     else
         info "Sistem .desktop atlandı. Kullanıcı konumu ekran yöneticisi tarafından okunabiliyorsa yeterlidir."
     fi
 
-    # SDDM yerine tty1 autologin + Quickshell kilit ekranlı açılış
+    # SDDM yerine tty1 autologin + Quickshell kilit ekranlı açılış (yalnızca açıkça istenirse)
     if [[ -x "$QS_TARGET/scripts/setup-tty-autologin.sh" ]]; then
-        if confirm "SDDM devre dışı bırakılıp tty1 otomatik giriş + Quickshell kilit ekranlı açılış kurulsun mu?"; then
+        local run_tty_autologin=false
+        if [[ "$TTY_AUTOLOGIN" == true ]]; then
+            run_tty_autologin=true
+        elif [[ "$ASSUME_YES" == false ]]; then
+            read -r -p "SDDM devre dışı bırakılıp tty1 otomatik giriş + Quickshell kilit ekranlı açılış kurulsun mu? [e/H]: " tty_ans
+            if [[ "$tty_ans" =~ ^[EeYy]$ ]]; then
+                run_tty_autologin=true
+            fi
+        fi
+
+        if [[ "$run_tty_autologin" == true ]]; then
             "$QS_TARGET/scripts/setup-tty-autologin.sh"
         else
-            info "tty1 otomatik giriş kurulumu atlandı (elle kurmak için: $QS_TARGET/scripts/setup-tty-autologin.sh)."
+            info "tty1 otomatik giriş kurulumu atlandı (kurmak için: --tty-autologin veya $QS_TARGET/scripts/setup-tty-autologin.sh)."
         fi
     fi
 
-    # Kullanıcı PipeWire servisleri
+    # Kullanıcı PipeWire & sistem servisleri
     if command -v systemctl &>/dev/null; then
         for svc in pipewire pipewire-pulse wireplumber; do
             if systemctl --user list-unit-files "${svc}.service" &>/dev/null; then
@@ -449,36 +496,72 @@ Keywords=tiling;wayland;hyprland;quickshell;"
 }
 
 # --- 4. Sağlık & Bağımlılık Kontrolü ------------------------------------------
+find_qml_import_dir() {
+    local rel="$1"
+    local base=""
+    if command -v qtpaths6 &>/dev/null; then
+        base="$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)"
+    elif command -v qmake6 &>/dev/null; then
+        base="$(qmake6 -query QT_INSTALL_QML 2>/dev/null || true)"
+    fi
+    if [[ -n "$base" && -d "$base/$rel" ]]; then
+        return 0
+    fi
+    local candidate
+    for candidate in /usr/lib/qt6/qml/"$rel" /usr/lib64/qt6/qml/"$rel" /usr/lib/*/qt6/qml/"$rel"; do
+        if [[ -d "$candidate" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 health_check() {
     section "Bağımlılık ve Sağlık Kontrolü"
 
-    local required_cmds=(hyprland quickshell hypridle swww-daemon foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy cliphist curl jq python3 grim slurp)
+    local required_cmds=(hyprctl quickshell hypridle foot thunar nmcli bluetoothctl pactl wpctl brightnessctl wl-copy wl-paste cliphist curl jq python3 grim slurp playerctl gsettings)
     local missing_cmds=()
+    local c
     for c in "${required_cmds[@]}"; do
         if ! command -v "$c" &>/dev/null; then
             missing_cmds+=("$c")
         fi
     done
 
-    if ! command -v magick &>/dev/null && ! command -v convert &>/dev/null; then
-        missing_cmds+=("imagemagick")
-    fi
+    has_cmd Hyprland hyprland        || missing_cmds+=("Hyprland")
+    has_cmd swww-daemon awww-daemon  || missing_cmds+=("swww-daemon/awww-daemon")
+    has_cmd magick convert           || missing_cmds+=("imagemagick")
+    has_cmd pw-play paplay           || missing_cmds+=("pw-play/paplay")
 
     if [[ ${#missing_cmds[@]} -eq 0 ]]; then
-        ok "Tüm CLI araçları mevcut."
+        ok "Tüm gerekli CLI araçları mevcut."
     else
         warn "Eksik komutlar: ${missing_cmds[*]}"
     fi
 
-    if [[ -d /usr/lib/x86_64-linux-gnu/qt6/qml/Qt5Compat/GraphicalEffects ]] || [[ -d /usr/lib/qt6/qml/Qt5Compat/GraphicalEffects ]]; then
+    # QML modülleri
+    if find_qml_import_dir "Qt5Compat/GraphicalEffects"; then
         ok "Qt5Compat.GraphicalEffects QML modülü kurulu."
     else
         warn "Qt5Compat.GraphicalEffects bulunamadı! Blur/maske efektleri için kurulum önerilir."
     fi
 
+    if find_qml_import_dir "Qt/labs/folderlistmodel"; then
+        ok "Qt.labs.folderlistmodel QML modülü kurulu."
+    else
+        warn "Qt.labs.folderlistmodel bulunamadı! Duvar kağıdı tarayıcısı için kurulum önerilir."
+    fi
+
+    # Bildirim sesleri
+    if [[ -f /usr/share/sounds/freedesktop/stereo/message-new-instant.oga ]]; then
+        ok "Freedesktop bildirim sesleri mevcut."
+    else
+        warn "Bildirim sesleri bulunamadı (/usr/share/sounds/freedesktop/stereo). sound-theme-freedesktop önerilir."
+    fi
+
     # Font kontrolü
     if command -v fc-list &>/dev/null; then
-        if fc-list | grep -qi "JetBrainsMono.*Nerd"; then
+        if has_nerd_font; then
             ok "JetBrainsMono Nerd Font kurulu."
         else
             warn "JetBrainsMono Nerd Font bulunamadı! İkonların düzgün görünmesi için kurmanız önerilir."
@@ -486,19 +569,88 @@ health_check() {
     fi
 
     # QML sözdizimi / blok dengesi kontrolü
-    if command -v python3 &>/dev/null && [[ -d "$QS_TARGET" ]]; then
+    local qml_root="$QS_TARGET"
+    if [[ ! -d "$qml_root" ]]; then
+        qml_root="$QS_SRC"
+    fi
+
+    if command -v python3 &>/dev/null && [[ -d "$qml_root" ]]; then
         local bad=0
         while IFS= read -r -d '' qml; do
-            if ! python3 -c "
+            if ! python3 - "$qml" <<'PY'
 import sys
-t = open(sys.argv[1], encoding='utf-8').read()
-if t.count('{') != t.count('}'):
+
+text = open(sys.argv[1], encoding="utf-8").read()
+depth = 0
+i = 0
+n = len(text)
+in_str = None
+in_regex = False
+in_regex_class = False
+in_line_comment = False
+in_block_comment = False
+prev_sig = ""
+
+while i < n:
+    ch = text[i]
+    nxt = text[i + 1] if i + 1 < n else ""
+
+    if in_line_comment:
+        if ch == "\n":
+            in_line_comment = False
+    elif in_block_comment:
+        if ch == "*" and nxt == "/":
+            in_block_comment = False
+            i += 1
+    elif in_str:
+        if ch == "\\":
+            i += 1
+        elif ch == in_str:
+            in_str = None
+            prev_sig = '"'
+    elif in_regex:
+        if ch == "\\":
+            i += 1
+        elif ch == "[":
+            in_regex_class = True
+        elif ch == "]":
+            in_regex_class = False
+        elif ch == "/" and not in_regex_class:
+            in_regex = False
+            prev_sig = "/"
+        elif ch == "\n":
+            in_regex = False
+    else:
+        if ch == "/" and nxt == "/":
+            in_line_comment = True
+            i += 1
+        elif ch == "/" and nxt == "*":
+            in_block_comment = True
+            i += 1
+        elif ch == "/" and prev_sig in ("", "(", "=", ",", ":", "[", "!", "&", "|", "?", "{", "}", ";", "\n"):
+            in_regex = True
+        elif ch in ('"', "'", "`"):
+            in_str = ch
+        elif ch == "{":
+            depth += 1
+            prev_sig = "{"
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                raise SystemExit(1)
+            prev_sig = "}"
+        elif not ch.isspace():
+            prev_sig = ch
+    i += 1
+
+if depth != 0:
     raise SystemExit(1)
-" "$qml" 2>/dev/null; then
+PY
+            then
                 err "Sözdizimi dengesi hatası: $qml"
                 bad=$((bad + 1))
             fi
-        done < <(find "$QS_TARGET" -name "*.qml" -print0)
+        done < <(find -L "$qml_root" -name "*.qml" -print0)
 
         if [[ $bad -eq 0 ]]; then
             ok "Tüm QML dosyaları parantez/blok kontrolünden geçti."
@@ -508,7 +660,13 @@ if t.count('{') != t.count('}'):
         fi
     fi
 
-    # Hyprland config kontrolü
+    # Hyprland & Quickshell giriş dosyası kontrolü
+    if [[ -f "$QS_TARGET/shell.qml" ]]; then
+        ok "Quickshell giriş dosyası mevcut ($QS_TARGET/shell.qml)."
+    else
+        warn "shell.qml hedefte bulunamadı ($QS_TARGET/shell.qml)."
+    fi
+
     if [[ -f "$HYPR_TARGET/hyprland-quickshell.conf" ]]; then
         ok "Hyprland Quickshell yapılandırması mevcut ($HYPR_TARGET/hyprland-quickshell.conf)."
     else

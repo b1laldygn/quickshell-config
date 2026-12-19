@@ -21,6 +21,23 @@ QtObject {
     property string hostname: ""
     property string pamConfig: "login"
     property string _pendingPassword: ""
+    property bool _bootLockRequested: false
+
+    function tryBootLock() {
+        if (root._bootLockRequested && SettingsState.loaded) {
+            root._bootLockRequested = false
+            if (SettingsState.lockOnStart) {
+                root.lock()
+            }
+        }
+    }
+
+    property Connections settingsConn: Connections {
+        target: SettingsState
+        function onLoadedChanged() {
+            root.tryBootLock()
+        }
+    }
 
     // Başlangıçta en uygun PAM profilini, makine adını ve açılış kilidini tespit et
     property Process initProc: Process {
@@ -36,7 +53,10 @@ QtObject {
                 const lines = this.text.trim().split("\n")
                 if (lines[0]) root.hostname = lines[0].trim()
                 if (lines[1]) root.pamConfig = lines[1].trim()
-                if (lines[2] && lines[2].trim() === "lock") root.lock()
+                if (lines[2] && lines[2].trim() === "lock") {
+                    root._bootLockRequested = true
+                    root.tryBootLock()
+                }
             }
         }
     }

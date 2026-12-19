@@ -29,6 +29,7 @@ QtObject {
     readonly property real scaleFactor: Math.max(0.7, Math.min(1.6, guiScale / 100.0))
 
     // ---- Genel / performans ----
+    property bool lockOnStart: true
     property int volumePollInterval: 50
     property int brightnessPollInterval: 50
     property int weatherRefreshMinutes: 30
@@ -99,7 +100,7 @@ QtObject {
         "blockedApps", "mutedApps",
         "overviewWorkspaceCount", "overviewColumns", "overviewCellWidth",
         "overviewHideEmpty", "overviewLivePreview", "overviewShowCaption",
-        "popupAnimation", "popupAnimDuration"    ]
+        "popupAnimation", "popupAnimDuration", "lockOnStart"    ]
 
     property Process saveProc: Process { command: [] }
 

@@ -2012,6 +2012,21 @@ Scope {
 
                                     Divider {}
 
+                                    SectionTitle { text: I18n.t("securitySection") }
+
+                                    ToggleRow {
+                                        label: I18n.t("lockOnStart")
+                                        checked: SettingsState.lockOnStart
+                                        onToggled: {
+                                            SettingsState.lockOnStart = !SettingsState.lockOnStart
+                                            SettingsState.save()
+                                        }
+                                    }
+
+                                    SubLabel { text: I18n.t("lockOnStartHint") }
+
+                                    Divider {}
+
                                     SectionTitle { text: I18n.t("general") }
 
                                     Repeater {
