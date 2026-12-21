@@ -1,6 +1,6 @@
 # 🖥️ Hyprland & Quickshell Dotfiles
 
-Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprland** pencere yöneticisi yapılandırması içeren kişisel Linux dotfiles koleksiyonu.
+Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprland** (0.57+ Lua & `.conf`) pencere yöneticisi yapılandırması içeren kişisel Linux dotfiles koleksiyonu.
 
 > 🇬🇧 English documentation: [README.md](README.md)
 
@@ -15,11 +15,19 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 - **Birleşik Kontrol Merkezi** — Wi-Fi, Bluetooth, DND, Bildirim Sesleri, Ses/Parlaklık kaydırıcıları, mini medya özeti ve hızlı sistem eylemleri tek menüde
 - **Görsel Scratchpad Çekmecesi** — Sağ üst köşeden açılan çekmecede Hyprland `special:*` çalışma alanındaki gizli pencereleri listeler; tıkla geri getir, bar ikonuna sağ tıkla aktif pencereyi sakla
 - **Hava Durumu** — açık hava durumu, sıcaklık; tıklayınca detay paneli açılır
-- **Pil Göstergesi** — şarj yüzdesi ve durum simgesi (laptop kullanımı için)
+- **Pil Göstergesi** — şarj yüzdesi ve durum simgesi
 - **Bildirim Zili** — okunmamış bildirim sayısı, sağ tık ile Rahatsız Etme (DND) modunu aç/kapat
 - **Sistem Tepsisi (SysTray)** — arka planda çalışan uygulamaların simgeleri
 - **Saat** — 12/24 saat formatı, saniye gösterimi, bar yüksekliği ve opaklık ayarlanabilir
 - **Hızlı Geçiş Düğmeleri (QuickToggles)** — Ses, Bluetooth, Ağ, Pano, Duvar Kağıdı seçici
+
+---
+
+### 🔒 Kilit Ekranı ve Boşta Bekleme (Idle) Yönetimi
+- **Dahili PAM Kilit Ekranı** — `Quickshell.Services.Pam` tabanlı kilit ekranı, Caps Lock uyarısı ve akıcı kilit açma animasyonu
+- **Açılışta Şifre Ayarı** — **Ayarlar → Genel → Güvenlik ve Açılış** altından oturum başlangıcında şifre sorulup sorulmayacağını (`lockOnStart`) açıp kapatabilme
+- **Hypridle Entegrasyonu** — 5 dakikada ekran kilitleme, 5.5 dakikada ekranı kapatma (`DPMS off`, Hyprland 0.57+ Lua `hl.dsp.dpms` uyumlu) ve 15 dakikada sistemi uyku moduna alma (`systemctl suspend`)
+- **İsteğe Bağlı TTY1 Otomatik Giriş** — `scripts/setup-tty-autologin.sh` (veya `./install.sh --tty-autologin`) ile SDDM yerine tty1 otomatik giriş + açılışta kilit ekranı kurulumu
 
 ---
 
@@ -38,7 +46,7 @@ Tüm widgetlar **GUI ölçek faktörüne** göre otomatik büyür/küçülür. K
 
 ### 🗂️ Overview (Mission Control)
 - 10 workspace'in tüm pencereleri tek ekranda grid görünümü
-- Canlı pencere önizlemesi (ScreencopyView)
+- Canlı pencere önizlemesi (`ScreencopyView`)
 - Sürükle-bırak ile pencere taşıma
 - Hover animasyonu, aktif workspace vurgusu
 - Boş workspace gizleme seçeneği
@@ -53,73 +61,26 @@ Tüm widgetlar **GUI ölçek faktörüne** göre otomatik büyür/küçülür. K
 - **Bildirim Merkezi** — geçmiş, canlı arama çubuğu, uygulama filtre pill'leri, toplu temizle
 - **DND (Rahatsız Etme)** — bar zilinden sağ tık veya ayarlardan; kritik bildirimlere izin ver seçeneği
 - **Ses Efektleri** — bildirim tipine göre `pw-play` / `paplay` ile sistem sesi çalma
-- **Uygulama Sessize Alma** — belirli uygulamalardan gelen bildirimler sessiz; tarihçede gösterilir
-- **Uygulama Engelleme** — belirli uygulamalardan gelen bildirimler tamamen engellenir
+- **Uygulama Sessize Alma & Engelleme** — uygulama bazlı sessize alma veya tamamen engelleme
 
 ---
 
-### 🚀 Uygulama Başlatıcı (Launcher)
-- Yüklü uygulamaları ara ve başlat
-- Canlı filtreleme, tam klavye navigasyonu
-
----
-
-### 🔊 Ses Mikseri (Audio Mixer)
-- Tüm aktif ses akışlarının ayrı ayrı ses seviyesi
-- Giriş/çıkış cihazı seçimi
-
----
-
-### 📋 Pano Yöneticisi (Clipboard)
-- Pano geçmişi, tek tık ile yapıştırma
-
----
-
-### 🌐 Ağ Yöneticisi
-- Wi-Fi ağ listesi, bağlan/ayır
-
----
-
-### 🔵 Bluetooth Yöneticisi
-- Eşleşmiş ve keşfedilen cihazlar, bağlan/ayır
-
----
-
-### 💡 OSD (On-Screen Display)
-- Ses seviyesi, parlaklık ve mikrofon değiştiğinde animasyonlu gösterge
-
----
-
-### ⌨️ Alt-Tab Geçiş
-- Görsel pencere geçişi, `Alt+Tab` / `Alt+Shift+Tab`
-
----
-
-### ⌨️ Keybind Görüntüleyici
-- Doğrudan `hyprctl binds -j` üzerinden canlı kısayolları okur (`.conf` fallback destekli)
-- Kategori filtre çipleri, canlı arama, 2/3 sütunlu düzenli grid ve sayısal workspace kısayolları için akıllı gruplama
+### 🚀 Başlatıcı, Araçlar ve Yöneticiler
+- **Uygulama Başlatıcı (Launcher)** — uygulama arama, hesap makinesi & URL desteği, tam klavye navigasyonu
+- **Ses Mikseri (Audio Mixer)** — aktif ses akışları için ayrı ayrı ses seviyesi ve giriş/çıkış cihazı seçimi
+- **Pano Yöneticisi (Clipboard)** — pano geçmişi, sabitleme (pin) ve tek tık ile yapıştırma
+- **Ağ & Bluetooth Yöneticisi** — Wi-Fi ağları ve Bluetooth cihazları için bağlan/ayır arayüzü
+- **OSD (On-Screen Display)** — ses, parlaklık ve mikrofon değişiminde animasyonlu gösterge
+- **Alt-Tab Geçiş** — görsel pencere geçişi (`Alt+Tab` / `Alt+Shift+Tab`)
+- **Keybind Görüntüleyici & Düzenleyici** — `hyprctl binds -j` üzerinden canlı kısayolları okuma ve Ayarlar içinden düzenleme (`hypr/scripts/manage-keybinds.py`)
+- **Ekran Görüntüsü** — tam ekran, seçili alan ve aktif pencere yakalama (`hypr/scripts/screenshot.sh`); `~/Pictures/Screenshots/` dizinine kaydeder, panoya kopyalar ve bildirim gösterir
+- **Duvar Kağıdı Seçici** — küçük resim önizlemeli seçici, `swww` / `awww` geçiş animasyonları (`outer`, `fade`, `wipe` vb.) ve otomatik tema rengi çıkarma
+- **Hava Durumu & Sistem Monitörü Panelleri** — günlük tahmin ve canlı CPU/RAM/Disk/GPU/süreç istatistikleri
 
 ---
 
 ### ⚡ Performans (Lazy Loading)
-- Ağır paneller ve overlay'ler (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad` vb.) `Loader` ile yalnızca ilk açılışta belleğe yüklenir; açılış hızı artar, boşta bellek kullanımı düşer.
-
----
-
-### 🖼️ Duvar Kağıdı Seçici
-- Dizinden resim seç, küçük resim (thumbnail) önizleme
-- Geçiş animasyonları: `outer`, `fade`, `wipe` ve daha fazlası
-
----
-
-### 🌦️ Hava Durumu Paneli
-- Şehir bazlı hava durumu detayları, ikonlar, günlük tahmin
-
----
-
-### 📊 Sistem Monitörü Paneli
-- CPU / RAM / Disk / Ağ / GPU canlı istatistikler
-- Bar simgesine tıkla → tıklama konumuna sabitlenmiş açılır panel
+Ağır paneller ve overlay'ler (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad` vb.) `Loader` ile yalnızca ilk açılışta belleğe yüklenir; açılış hızı artar, boşta bellek kullanımı düşer.
 
 ---
 
@@ -128,137 +89,83 @@ Kapsamlı görsel ayar arayüzü. Tüm ayarlar `settings.json` dosyasına otomat
 
 | Sekme | Ayarlar |
 |---|---|
-| **Görünüm** | Dinamik tema, accent rengi, arka plan rengi |
-| **Bar** | Yükseklik, opaklık, hangi elemanların gösterileceği |
-| **GUI Ölçeği** | %70 – %160 aralığında tüm arayüzü büyüt/küçült |
-| **Saat & Tarih** | 12/24 saat, saniye, tarih formatı, haftanın başlangıcı |
-| **Widget'lar** | Her widget için aç/kapat, köşe konumu |
-| **Bildirimler** | DND, kritik izni, ses efektleri, sessize alınan & engellenen uygulamalar |
+| **Görünüm** | Dinamik tema, accent rengi, arka plan rengi, bar yüksekliği/opaklığı/elemanları, GUI ölçeği (%70–%160) |
+| **Masaüstü** | Widget aç/kapat, köşe konumları, saat stili, duvar kağıdı dizini ve geçiş efektleri |
+| **Saat & Tarih** | 12/24 saat, saniye, tarih formatı, haftanın başlangıcı, saat dilimi & NTP |
 | **Overview** | Workspace sayısı, sütun sayısı, canlı önizleme, boş gizle |
-| **Duvar Kağıdı** | Dizin, geçiş tipi, geçiş süresi |
-| **Hava Durumu** | Yenileme aralığı |
-| **Dil** | Türkçe / İngilizce (tüm arayüz) |
+| **Bildirimler** | Süre, geçmiş limiti, DND, kritik izni, ses efektleri, sessize alınan & engellenen uygulamalar |
+| **Kısayollar** | Hyprland kısayollarını görüntüleme ve düzenleme |
+| **Genel** | Dil (TR/EN), popup animasyonları, **Güvenlik ve Açılış** (`lockOnStart`), yoklama aralıkları, hava durumu konumu |
 
 ---
 
 ## 📂 Proje Yapısı
 
 ```text
-myconfig/
+quickshell-config/
 ├── shell.qml                   # Ana giriş noktası (LazyMod loader ile)
 ├── install.sh                  # Otomatik, idempotent kurulum ve sağlık kontrolü scripti
-├── settings.json               # Kalıcı ayarlar (otomatik oluşturulur)
+├── settings.json               # Kalıcı ayarlar
+├── hyprland-quickshell.desktop # Wayland oturum giriş dosyası
 ├── config/
 │   └── Colors.qml              # Renk paleti (dinamik tema desteği)
+├── hypr/                       # Hyprland yapılandırması ve yardımcı scriptler
+│   ├── hyprland-quickshell.lua # Ana Hyprland 0.57+ Lua yapılandırması
+│   ├── hyprland-quickshell.conf# Klasik .conf yedeği
+│   ├── hypridle.conf           # Boşta kilit, DPMS kapatma ve uyku kuralları
+│   ├── hyprlock.conf           # Hyprlock yedek yapılandırması
+│   └── scripts/
+│       ├── screenshot.sh       # Tam ekran / alan / pencere ekran görüntüsü
+│       ├── toggle-float.sh     # Uygulama bazlı akıllı float pencere geçişi
+│       ├── manage-keybinds.py  # Kısayol okuma ve düzenleme aracı
+│       ├── extract-colors.sh   # Duvar kağıdından renk çıkarma (ImageMagick)
+│       ├── make-wallpaper-thumbs.sh # Küçük resim üretici
+│       └── hyprlock-status.sh  # Kilit ekranı durum scripti
+├── scripts/
+│   └── setup-tty-autologin.sh  # İsteğe bağlı SDDM -> TTY1 otomatik giriş kurulumu
 ├── services/                   # Singleton servisler & state yönetimi
 │   ├── SettingsState.qml       # Tüm ayarlar, GUI ölçeği, persist
+│   ├── LockState.qml           # PAM kilit ekranı & açılış kilidi mantığı
 │   ├── NotificationService.qml # DND, ses efektleri, engelleme/sessize alma
-│   ├── WallpaperService.qml    # Duvar kağıdı yönetimi
-│   ├── DynamicTheme.qml        # Duvar kağıdından otomatik renk çıkarma
+│   ├── WallpaperService.qml    # Duvar kağıdı yönetimi (swww / awww)
+│   ├── DynamicTheme.qml        # Otomatik renk çıkarma & foot/hyprlock senkronu
 │   ├── SystemInfo.qml          # CPU/RAM/Disk/GPU polling
-│   ├── SystemMonitorState.qml  # Sistem monitörü panel state
-│   ├── WeatherState.qml        # Hava durumu API
+│   ├── WeatherState.qml        # Hava durumu API (wttr.in)
+│   ├── TimeSettings.qml        # Saat dilimi & NTP yönetimi
 │   ├── AudioMixerState.qml     # Ses mikseri state
 │   ├── AudioDeviceListState.qml# Ses cihazları
 │   ├── BluetoothStatus.qml     # Bluetooth state
 │   ├── BluetoothListState.qml  # Bluetooth cihaz listesi
 │   ├── NetworkState.qml        # Ağ state
-│   ├── ClipboardState.qml      # Pano state
-│   ├── CalendarState.qml       # Takvim state
-│   ├── AltTabState.qml         # Alt-Tab state
-│   ├── OverviewState.qml       # Overview state
-│   ├── LauncherState.qml       # Başlatıcı state
-│   ├── PowerMenuState.qml      # Güç menüsü state
+│   ├── ClipboardState.qml      # Pano & sabitlenmiş öğeler
 │   ├── KeybindsState.qml       # Keybind listesi state
-│   ├── OsdService.qml          # OSD tetikleyici
-│   ├── DesktopLayout.qml       # Masaüstü widget düzeni
-│   ├── Battery.qml             # Pil durumu
-│   ├── WifiStatus.qml          # Wi-Fi durum
+│   ├── ScratchpadState.qml     # Hyprland special workspace takibi
 │   ├── I18n.qml                # Çoklu dil (TR/EN)
-│   ├── TimeFormat.qml          # Saat/tarih formatlama
-│   ├── TimeSettings.qml        # Zaman ayarları
-│   ├── WallpaperPickerState.qml# Duvar kağıdı seçici state
-│   ├── WallpaperThumbs.qml     # Küçük resim üretici
-│   ├── ScratchpadState.qml     # Hyprland special workspace takibi ve eylemleri
-│   ├── ControlCenterState.qml  # Kontrol Merkezi popover state
-│   └── NowPlayingState.qml     # Şimdi Çalıyor medya kartı state
+│   └── ...                     # Diğer UI state singleton'ları
 └── modules/                    # UI modülleri
     ├── bar/                    # Top bar elemanları
-    │   ├── Bar.qml
-    │   ├── ControlCenterButton.qml
-    │   ├── Workspaces.qml
-    │   ├── SystemMonitor.qml
-    │   ├── MediaControls.qml
-    │   ├── WeatherWidget.qml
-    │   ├── BatteryIndicator.qml
-    │   ├── NotificationBell.qml
-    │   ├── ScratchpadButton.qml
-    │   ├── SysTray.qml
-    │   ├── Clock.qml
-    │   └── QuickToggles.qml
+    ├── lockscreen/             # PAM kilit ekranı & IPC
     ├── controlcenter/          # Birleşik Kontrol Merkezi
-    │   ├── ControlCenter.qml
-    │   └── ControlCenterIpc.qml
     ├── media/                  # Şimdi Çalıyor kartı
-    │   └── NowPlayingPanel.qml
-    ├── scratchpad/             # Sağ üst görsel scratchpad çekmecesi
-    │   ├── ScratchpadDrawer.qml
-    │   └── ScratchpadIpc.qml
+    ├── scratchpad/             # Görsel scratchpad çekmecesi
     ├── deskwidgets/            # Masaüstü widgetları
-    │   ├── DesktopWidgets.qml
-    │   ├── DeskCard.qml
-    │   ├── ClockWidget.qml
-    │   ├── SystemWidget.qml
-    │   ├── MediaWidget.qml
-    │   └── CalendarWidget.qml
     ├── overview/               # Mission Control görünümü
-    │   ├── Overview.qml
-    │   └── OverviewIpc.qml
-    ├── notifications/          # Bildirim sistemi
-    │   ├── NotificationPopup.qml
-    │   ├── NotificationCenter.qml
-    │   └── NotificationDaemon.qml
+    ├── notifications/          # Bildirim popup, merkez & daemon
     ├── settings/               # Ayarlar paneli
-    │   ├── Settings.qml
-    │   └── SettingsIpc.qml
     ├── sysmon/                 # Sistem monitörü paneli
-    │   └── SystemMonitorPanel.qml
     ├── launcher/               # Uygulama başlatıcı
-    │   ├── Launcher.qml
-    │   └── LauncherIpc.qml
     ├── audio/                  # Ses cihaz listesi
-    │   ├── AudioDeviceList.qml
-    │   └── AudioDeviceIpc.qml
     ├── mixer/                  # Ses mikseri
-    │   ├── AudioMixer.qml
-    │   └── MixerIpc.qml
     ├── bluetooth/              # Bluetooth yöneticisi
-    │   ├── BluetoothList.qml
-    │   └── BluetoothIpc.qml
     ├── network/                # Ağ yöneticisi
-    │   ├── NetworkList.qml
-    │   └── NetworkIpc.qml
     ├── clipboard/              # Pano yöneticisi
-    │   ├── ClipboardPicker.qml
-    │   └── ClipboardIpc.qml
     ├── wallpaper/              # Duvar kağıdı seçici
-    │   ├── WallpaperPicker.qml
-    │   └── WallpaperIpc.qml
     ├── weather/                # Hava durumu paneli
-    │   └── WeatherPanel.qml
     ├── calendar/               # Takvim
-    │   └── Calendar.qml
     ├── osd/                    # On-Screen Display
-    │   └── Osd.qml
     ├── alttab/                 # Alt-Tab geçişi
-    │   ├── AltTabOverlay.qml
-    │   └── AltTabIpc.qml
     ├── keybinds/               # Keybind görüntüleyici
-    │   ├── KeybindsOverlay.qml
-    │   └── KeybindsIpc.qml
     ├── powermenu/              # Güç menüsü
-    │   ├── PowerMenu.qml
-    │   └── PowerMenuIpc.qml
     └── common/
         └── PopupFx.qml         # Paylaşımlı popup animasyonu
 ```
@@ -271,32 +178,34 @@ myconfig/
 
 ```bash
 # Çekirdek
-hyprland quickshell hyprlock hypridle swww foot thunar
+hyprland quickshell hypridle swww (veya awww) foot thunar
 
 # Araçlar & Servisler
-wl-clipboard cliphist grim slurp brightnessctl curl
+wl-clipboard cliphist grim slurp brightnessctl curl jq imagemagick python3
 network-manager network-manager-gnome bluez blueman
 pipewire pipewire-pulse wireplumber pulseaudio-utils playerctl qt5ct
+sound-theme-freedesktop xdg-desktop-portal-hyprland
 
-# Fontlar
-# JetBrainsMono Nerd Font
+# Qt6 QML Modülleri & Fontlar
+# Qt5Compat.GraphicalEffects, Qt.labs.folderlistmodel, JetBrainsMono Nerd Font
 ```
 
 ### Otomatik Kurulum (`install.sh`)
 
-**Debian / Ubuntu** (`apt`) ve **Arch Linux** (`pacman`) destekler. Aynı cihazda defalarca güvenle çalıştırılabilir (tarihli yedek alır ve `settings.json` ayarlarını korur):
+**Debian / Ubuntu** (`apt`) ve **Arch Linux** (`pacman` + `yay`/`paru`) destekler. Aynı cihazda defalarca güvenle çalıştırılabilir (tarihli yedek alır; `settings.json` ve `pinned_clipboard.json` dosyalarını korur):
 
 ```bash
 # 1. Repoyu klonla
-git clone https://github.com/KULLANICI/REPO.git ~/.config/quickshell/myconfig
+git clone https://github.com/b1laldygn/quickshell-config.git ~/.config/quickshell/myconfig
 cd ~/.config/quickshell/myconfig
 
 # 2. Kurulum scriptini çalıştır
 ./install.sh
 
 # Faydalı parametreler:
-./install.sh -y                              # Paket kurulumunu otomatik onayla
+./install.sh -y                              # Paket/.desktop/font onaylarını otomatik ver
 ./install.sh --copy                          # Symlink yerine dosyaları kopyala
+./install.sh --tty-autologin                 # SDDM yerine TTY1 otomatik giriş + kilit ekranı kur
 ./install.sh --check-only --skip-packages    # Sadece bağımlılık ve QML kontrolü yap
 
 # 3. Quickshell'i başlat veya yenile
@@ -305,54 +214,31 @@ quickshell -c myconfig
 qs reload
 ```
 
-Script ayrıca şunları yapar:
-- **Wayland oturum `.desktop`** dosyası oluşturur — `~/.local/share/wayland-sessions/hyprland-quickshell.desktop` (isteğe bağlı sistem geneli: `/usr/share/wayland-sessions/`) — SDDM, GDM, LightDM vb. ekran yöneticileri oturumu **"Hyprland (Quickshell)"** adıyla listeler.
-- PipeWire / WirePlumber kullanıcı servislerini etkinleştirir.
-- Hyprland yardımcı scriptlerine çalıştırma izni verir.
-
-> **`.desktop` dosyasını elle kurmak için** (scripti atlamak istersen):
-> ```bash
-> mkdir -p ~/.local/share/wayland-sessions
-> cp hyprland-quickshell.desktop ~/.local/share/wayland-sessions/
-> # veya sistem geneli (sudo gerektirir):
-> sudo cp hyprland-quickshell.desktop /usr/share/wayland-sessions/
-> ```
-
----
-
-## 🛠️ Özelleştirme
-
-### Renkler & Tema
-- **Dinamik Tema:** Duvar kağıdından otomatik renk çıkarma (`services/DynamicTheme.qml`)
-- **Sabit Tema:** `settings.json` → `fixedAccentColor` / `fixedBackgroundColor`
-- **Renk Paleti:** `config/Colors.qml` dosyasını doğrudan düzenle
-
-### GUI Ölçeği
-Tüm arayüz `SettingsState.scaleFactor` ile ölçeklenir (Ayarlar panelinden %70–%160).  
-Yeni piksel değeri eklerken: `Math.round(N * SettingsState.scaleFactor)`
-
-### Dil (i18n)
-`services/I18n.qml` → `tr` ve `en` bloklarına anahtar ekle.  
-QML dosyalarında: `I18n.t("anahtarAdı")`
-
-### Bildirim Sesleri
-`/usr/share/sounds/freedesktop/stereo/` dizinindeki `.oga` dosyaları kullanılır.  
-`pw-play` yoksa `paplay` ile fallback yapılır.
-
 ---
 
 ## ⌨️ Varsayılan Kısayollar
 
-> Hyprland keybind yapılandırmanıza göre farklılık gösterebilir.
+> `hypr/hyprland-quickshell.lua` içinde tanımlıdır (**Ayarlar → Kısayollar** üzerinden düzenlenebilir).
 
 | Kısayol | Eylem |
 |---|---|
-| `Super + Tab` | Overview (Mission Control) aç/kapat |
-| `Alt + Tab` | Alt-Tab pencere geçişi |
+| `Super + T` | Terminal aç (`foot`) |
+| `Super + E` | Dosya yöneticisi (`thunar`) |
 | `Super + D` | Uygulama başlatıcı |
-| `Super + Shift + E` | Güç menüsü |
-| `Super + N` | Bildirim merkezi |
-| `Super + S` | Ayarlar paneli |
+| `Super + A` | Overview (Mission Control) aç/kapat |
+| `Alt + Tab` | Alt-Tab pencere geçişi |
+| `Super + L` | Ekranı kilitle |
+| `Super + S` | Ekran görüntüsü (Tam ekran) |
+| `Super + Shift + S` | Ekran görüntüsü (Seçili alan) |
+| `Super + Ctrl + S` | Ekran görüntüsü (Aktif pencere) |
+| `Super + V` | Pano yöneticisi |
+| `Super + W` | Duvar kağıdı seçici |
+| `Super + .` | Keybind görüntüleyici |
+| `Super + ,` | Ayarlar paneli |
+| `Super + Esc` | Güç menüsü |
+| `Super + Space` | Pencereyi yüzdür (Floating) |
+| `Super + F` | Tam ekran |
+| `Super + Q` | Aktif pencereyi kapat |
 
 ---
 

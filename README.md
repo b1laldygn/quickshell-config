@@ -1,6 +1,6 @@
 # 🖥️ Hyprland & Quickshell Dotfiles
 
-Personal Linux dotfiles featuring a fully custom-built **Quickshell** desktop shell and a modular **Hyprland** window manager configuration.
+Personal Linux dotfiles featuring a custom-built **Quickshell** desktop shell and a modular **Hyprland** (0.57+ Lua & `.conf`) window manager configuration.
 
 > 🇹🇷 Türkçe dokümantasyon için: [README.tr.md](README.tr.md)
 
@@ -23,6 +23,14 @@ Personal Linux dotfiles featuring a fully custom-built **Quickshell** desktop sh
 
 ---
 
+### 🔒 Lock Screen & Idle Management
+- **Built-in PAM Lock Screen** — Quickshell lock overlay (`Quickshell.Services.Pam`) with Caps Lock warning and smooth unlock animation
+- **Startup Lock Toggle** — enable or disable asking for a password on session startup from **Settings → General → Security & Startup** (`lockOnStart`)
+- **Hypridle Integration** — automatic lock at 5 min, display off (`DPMS off`, compatible with Hyprland 0.57+ Lua `hl.dsp.dpms`) at 5.5 min, and system suspend at 15 min
+- **Optional TTY1 Autologin** — `scripts/setup-tty-autologin.sh` (or `./install.sh --tty-autologin`) replaces SDDM with TTY1 autologin + immediate lock screen on boot
+
+---
+
 ### 🖱️ Desktop Widgets
 All widgets scale automatically with the **GUI scale factor**. Corner position is configurable per widget.
 
@@ -38,7 +46,7 @@ All widgets scale automatically with the **GUI scale factor**. Corner position i
 
 ### 🗂️ Overview (Mission Control)
 - Grid view of all windows across up to 10 workspaces
-- Live window previews via ScreencopyView
+- Live window previews via `ScreencopyView`
 - Drag & drop window movement between workspaces
 - Hover animations, active workspace highlight
 - Option to hide empty workspaces
@@ -53,73 +61,27 @@ All widgets scale automatically with the **GUI scale factor**. Corner position i
 - **Notification Center** — history, live search bar, per-app filter pills, bulk clear
 - **Do Not Disturb (DND)** — toggle from the bell icon (right-click) or Settings; allow critical override
 - **Sound Effects** — system sounds played via `pw-play` / `paplay` based on notification type
-- **App Muting** — notifications from specific apps are silenced (still stored in history)
-- **App Blocking** — notifications from specific apps are blocked entirely
+- **App Muting & Blocking** — silence or completely block notifications per app
 
 ---
 
-### 🚀 App Launcher
-- Search and launch installed applications
-- Live filtering, full keyboard navigation
-
----
-
-### 🔊 Audio Mixer
-- Individual volume control for every active audio stream
-- Input / output device selection
-
----
-
-### 📋 Clipboard Manager
-- Clipboard history with one-click paste
-
----
-
-### 🌐 Network Manager
-- Wi-Fi network list, connect / disconnect
-
----
-
-### 🔵 Bluetooth Manager
-- Paired and discovered devices, connect / disconnect
-
----
-
-### 💡 OSD (On-Screen Display)
-- Animated volume, brightness and microphone indicator overlays
-
----
-
-### ⌨️ Alt-Tab Switcher
-- Visual window switcher, `Alt+Tab` / `Alt+Shift+Tab`
-
----
-
-### ⌨️ Keybind Viewer
-- Reads live bindings directly from `hyprctl binds -j` (with `.conf` fallback)
-- Category filter pills, live search, `2/3`-column grid layout, and smart grouping for numeric workspace shortcuts
+### 🚀 Launcher, Tools & Managers
+- **App Launcher** — search & launch installed applications, calculator & URL support, full keyboard navigation
+- **Audio Mixer** — per-stream volume control and input/output device selection
+- **Clipboard Manager** — clipboard history with pinned items and one-click paste
+- **Network Manager** — Wi-Fi network list, connect / disconnect
+- **Bluetooth Manager** — paired and discovered devices, connect / disconnect
+- **OSD (On-Screen Display)** — animated volume, brightness, and microphone overlays
+- **Alt-Tab Switcher** — visual window switcher (`Alt+Tab` / `Alt+Shift+Tab`)
+- **Keybind Viewer & Editor** — live bindings from `hyprctl binds -j` and editable bindings in Settings (`hypr/scripts/manage-keybinds.py`)
+- **Screenshots** — full screen, region, and active window capture (`hypr/scripts/screenshot.sh`) saved to `~/Pictures/Screenshots/` and copied to clipboard
+- **Wallpaper Picker** — thumbnail previews with `swww` / `awww` transition animations (`outer`, `fade`, `wipe`, etc.) and dynamic color extraction
+- **Weather & System Monitor Panels** — detailed forecast and live CPU/RAM/Disk/GPU/Process stats
 
 ---
 
 ### ⚡ Performance (Lazy Loading)
-- Heavy overlays and popovers (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad`, etc.) are lazy-loaded on first open via `Loader`, keeping startup fast and idle memory low.
-
----
-
-### 🖼️ Wallpaper Picker
-- Browse images from a configured directory with thumbnail previews
-- Transition animations: `outer`, `fade`, `wipe`, and more
-
----
-
-### 🌦️ Weather Panel
-- City-based weather details, icons, daily forecast
-
----
-
-### 📊 System Monitor Panel
-- Live CPU / RAM / Disk / Network / GPU statistics
-- Click the bar icon → panel anchors near the click position
+Heavy overlays and popovers (`Overview`, `Settings`, `Launcher`, `Keybinds`, `ControlCenter`, `NowPlaying`, `Scratchpad`, etc.) are lazy-loaded on first open via `Loader`, keeping startup fast and idle memory low.
 
 ---
 
@@ -128,137 +90,83 @@ Full visual settings UI. All settings are automatically persisted to `settings.j
 
 | Tab | Settings |
 |---|---|
-| **Appearance** | Dynamic theme, accent color, background color |
-| **Bar** | Height, opacity, which elements to show |
-| **GUI Scale** | Scale the entire UI from 70 % to 160 % |
-| **Clock & Date** | 12/24 h, seconds, date format, week start day |
-| **Widgets** | Enable/disable each widget, corner position |
-| **Notifications** | DND, critical override, sound effects, muted & blocked apps |
+| **Appearance** | Dynamic theme, accent color, background color, bar height/opacity/elements, GUI scale (70%–160%) |
+| **Desktop** | Enable/disable widgets, corner positions, clock style, wallpaper directory & transitions |
+| **Date & Time** | 12/24 h, seconds, date format, week start day, timezone & NTP |
 | **Overview** | Workspace count, columns, live preview, hide empty |
-| **Wallpaper** | Directory, transition type, transition duration |
-| **Weather** | Refresh interval |
-| **Language** | Turkish / English (entire UI) |
+| **Notifications** | Timeout, history limit, DND, critical override, sound effects, muted & blocked apps |
+| **Shortcuts** | View and edit Hyprland keybindings |
+| **General** | Language (TR/EN), popup animations, **Security & Startup** (`lockOnStart`), polling intervals, weather location |
 
 ---
 
 ## 📂 Project Structure
 
 ```text
-myconfig/
+quickshell-config/
 ├── shell.qml                   # Main entry point (with LazyMod loader)
 ├── install.sh                  # Automated idempotent setup & health-check script
-├── settings.json               # Persisted settings (auto-generated)
+├── settings.json               # Persisted settings
+├── hyprland-quickshell.desktop # Wayland session desktop entry
 ├── config/
 │   └── Colors.qml              # Color palette (dynamic theme support)
+├── hypr/                       # Hyprland configuration & helper scripts
+│   ├── hyprland-quickshell.lua # Primary Hyprland 0.57+ Lua configuration
+│   ├── hyprland-quickshell.conf# Classic .conf fallback
+│   ├── hypridle.conf           # Idle lock, DPMS off & suspend rules
+│   ├── hyprlock.conf           # Hyprlock fallback configuration
+│   └── scripts/
+│       ├── screenshot.sh       # Full / region / window screenshot helper
+│       ├── toggle-float.sh     # Smart per-app floating window toggle
+│       ├── manage-keybinds.py  # Keybind parser & editor backend
+│       ├── extract-colors.sh   # Wallpaper color extractor (ImageMagick)
+│       ├── make-wallpaper-thumbs.sh # Thumbnail generator
+│       └── hyprlock-status.sh  # Lockscreen status helper
+├── scripts/
+│   └── setup-tty-autologin.sh  # Optional SDDM -> TTY1 autologin setup
 ├── services/                   # Singleton services & state management
 │   ├── SettingsState.qml       # All settings, GUI scale, persistence
+│   ├── LockState.qml           # PAM lock screen & startup lock logic
 │   ├── NotificationService.qml # DND, sound effects, mute/block logic
-│   ├── WallpaperService.qml    # Wallpaper management
-│   ├── DynamicTheme.qml        # Auto color extraction from wallpaper
+│   ├── WallpaperService.qml    # Wallpaper management (swww / awww)
+│   ├── DynamicTheme.qml        # Auto color extraction & foot/hyprlock sync
 │   ├── SystemInfo.qml          # CPU/RAM/Disk/GPU polling
-│   ├── SystemMonitorState.qml  # System monitor panel state
-│   ├── WeatherState.qml        # Weather API
+│   ├── WeatherState.qml        # Weather API (wttr.in)
+│   ├── TimeSettings.qml        # Timezone & NTP management
 │   ├── AudioMixerState.qml     # Audio mixer state
 │   ├── AudioDeviceListState.qml# Audio devices
 │   ├── BluetoothStatus.qml     # Bluetooth state
 │   ├── BluetoothListState.qml  # Bluetooth device list
 │   ├── NetworkState.qml        # Network state
-│   ├── ClipboardState.qml      # Clipboard state
-│   ├── CalendarState.qml       # Calendar state
-│   ├── AltTabState.qml         # Alt-Tab state
-│   ├── OverviewState.qml       # Overview state
-│   ├── LauncherState.qml       # Launcher state
-│   ├── PowerMenuState.qml      # Power menu state
+│   ├── ClipboardState.qml      # Clipboard & pinned items state
 │   ├── KeybindsState.qml       # Keybind list state
-│   ├── OsdService.qml          # OSD trigger
-│   ├── DesktopLayout.qml       # Desktop widget layout
-│   ├── Battery.qml             # Battery status
-│   ├── WifiStatus.qml          # Wi-Fi status
+│   ├── ScratchpadState.qml     # Hyprland special workspace tracking
 │   ├── I18n.qml                # Internationalization (TR/EN)
-│   ├── TimeFormat.qml          # Time/date formatting
-│   ├── TimeSettings.qml        # Time settings
-│   ├── WallpaperPickerState.qml# Wallpaper picker state
-│   ├── WallpaperThumbs.qml     # Thumbnail generator
-│   ├── ScratchpadState.qml     # Hyprland special workspace tracking & actions
-│   ├── ControlCenterState.qml  # Control Center popover state
-│   └── NowPlayingState.qml     # Now Playing media popover state
+│   └── ...                     # Additional UI state singletons
 └── modules/                    # UI modules
     ├── bar/                    # Top bar components
-    │   ├── Bar.qml
-    │   ├── ControlCenterButton.qml
-    │   ├── Workspaces.qml
-    │   ├── SystemMonitor.qml
-    │   ├── MediaControls.qml
-    │   ├── WeatherWidget.qml
-    │   ├── BatteryIndicator.qml
-    │   ├── NotificationBell.qml
-    │   ├── ScratchpadButton.qml
-    │   ├── SysTray.qml
-    │   ├── Clock.qml
-    │   └── QuickToggles.qml
+    ├── lockscreen/             # PAM lock screen overlay & IPC
     ├── controlcenter/          # Unified Control Center
-    │   ├── ControlCenter.qml
-    │   └── ControlCenterIpc.qml
     ├── media/                  # Now Playing popover
-    │   └── NowPlayingPanel.qml
-    ├── scratchpad/             # Top-right visual scratchpad drawer
-    │   ├── ScratchpadDrawer.qml
-    │   └── ScratchpadIpc.qml
+    ├── scratchpad/             # Visual scratchpad drawer
     ├── deskwidgets/            # Desktop widgets
-    │   ├── DesktopWidgets.qml
-    │   ├── DeskCard.qml
-    │   ├── ClockWidget.qml
-    │   ├── SystemWidget.qml
-    │   ├── MediaWidget.qml
-    │   └── CalendarWidget.qml
     ├── overview/               # Mission Control view
-    │   ├── Overview.qml
-    │   └── OverviewIpc.qml
-    ├── notifications/          # Notification system
-    │   ├── NotificationPopup.qml
-    │   ├── NotificationCenter.qml
-    │   └── NotificationDaemon.qml
+    ├── notifications/          # Notification popups, center & daemon
     ├── settings/               # Settings panel
-    │   ├── Settings.qml
-    │   └── SettingsIpc.qml
     ├── sysmon/                 # System monitor panel
-    │   └── SystemMonitorPanel.qml
     ├── launcher/               # App launcher
-    │   ├── Launcher.qml
-    │   └── LauncherIpc.qml
     ├── audio/                  # Audio device list
-    │   ├── AudioDeviceList.qml
-    │   └── AudioDeviceIpc.qml
     ├── mixer/                  # Audio mixer
-    │   ├── AudioMixer.qml
-    │   └── MixerIpc.qml
     ├── bluetooth/              # Bluetooth manager
-    │   ├── BluetoothList.qml
-    │   └── BluetoothIpc.qml
     ├── network/                # Network manager
-    │   ├── NetworkList.qml
-    │   └── NetworkIpc.qml
     ├── clipboard/              # Clipboard manager
-    │   ├── ClipboardPicker.qml
-    │   └── ClipboardIpc.qml
     ├── wallpaper/              # Wallpaper picker
-    │   ├── WallpaperPicker.qml
-    │   └── WallpaperIpc.qml
     ├── weather/                # Weather panel
-    │   └── WeatherPanel.qml
     ├── calendar/               # Calendar
-    │   └── Calendar.qml
     ├── osd/                    # On-Screen Display
-    │   └── Osd.qml
     ├── alttab/                 # Alt-Tab switcher
-    │   ├── AltTabOverlay.qml
-    │   └── AltTabIpc.qml
     ├── keybinds/               # Keybind viewer
-    │   ├── KeybindsOverlay.qml
-    │   └── KeybindsIpc.qml
     ├── powermenu/              # Power menu
-    │   ├── PowerMenu.qml
-    │   └── PowerMenuIpc.qml
     └── common/
         └── PopupFx.qml         # Shared popup animation component
 ```
@@ -271,32 +179,34 @@ myconfig/
 
 ```bash
 # Core
-hyprland quickshell hyprlock hypridle swww foot thunar
+hyprland quickshell hypridle swww (or awww) foot thunar
 
 # Utilities & Backends
-wl-clipboard cliphist grim slurp brightnessctl curl
+wl-clipboard cliphist grim slurp brightnessctl curl jq imagemagick python3
 network-manager network-manager-gnome bluez blueman
 pipewire pipewire-pulse wireplumber pulseaudio-utils playerctl qt5ct
+sound-theme-freedesktop xdg-desktop-portal-hyprland
 
-# Fonts
-# JetBrainsMono Nerd Font
+# Qt6 QML Modules & Fonts
+# Qt5Compat.GraphicalEffects, Qt.labs.folderlistmodel, JetBrainsMono Nerd Font
 ```
 
 ### Automated Installation (`install.sh`)
 
-Supports **Debian / Ubuntu** (`apt`) and **Arch Linux** (`pacman`). Safe to run repeatedly on the same machine (creates timestamped backups and preserves `settings.json`):
+Supports **Debian / Ubuntu** (`apt`) and **Arch Linux** (`pacman` + `yay`/`paru`). Safe to run repeatedly on the same machine (creates timestamped backups and preserves `settings.json` & `pinned_clipboard.json`):
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/YOUR_USER/YOUR_REPO.git ~/.config/quickshell/myconfig
+git clone https://github.com/b1laldygn/quickshell-config.git ~/.config/quickshell/myconfig
 cd ~/.config/quickshell/myconfig
 
 # 2. Run the setup script
 ./install.sh
 
 # Useful flags:
-./install.sh -y                              # Auto-confirm package installation
+./install.sh -y                              # Auto-confirm package/desktop/font prompts
 ./install.sh --copy                          # Copy files instead of symlinking
+./install.sh --tty-autologin                 # Replace SDDM with TTY1 autologin + lock screen
 ./install.sh --check-only --skip-packages    # Verify dependencies & QML syntax only
 
 # 3. Launch or reload Quickshell
@@ -305,53 +215,31 @@ quickshell -c myconfig
 qs reload
 ```
 
-The script will also:
-- Create a **Wayland session `.desktop`** entry named **"Hyprland (Quickshell)"** at `~/.local/share/wayland-sessions/hyprland-quickshell.desktop` (and optionally system-wide under `/usr/share/wayland-sessions/`) so SDDM, GDM, LightDM, etc. can list it as a session.
-- Enable PipeWire / WirePlumber user services.
-- Set executable permissions on Hyprland helper scripts.
-
-> **Manual `.desktop` install** (if you skip the script):
-> ```bash
-> mkdir -p ~/.local/share/wayland-sessions
-> cp hyprland-quickshell.desktop ~/.local/share/wayland-sessions/
-> # or system-wide (requires sudo):
-> sudo cp hyprland-quickshell.desktop /usr/share/wayland-sessions/
-> ```
-
----
-
-## 🛠️ Customization
-
-### Colors & Theme
-- **Dynamic Theme:** Automatic color extraction from the current wallpaper (`services/DynamicTheme.qml`)
-- **Fixed Theme:** Edit `fixedAccentColor` / `fixedBackgroundColor` in `settings.json`
-- **Color Palette:** Directly edit `config/Colors.qml`
-
-### GUI Scale
-The entire UI scales via `SettingsState.scaleFactor` (70 %–160 % from the Settings panel).  
-When adding new pixel values: `Math.round(N * SettingsState.scaleFactor)`
-
-### Internationalization (i18n)
-Add keys to both `tr` and `en` blocks in `services/I18n.qml`.  
-Use in QML: `I18n.t("keyName")`
-
-### Notification Sounds
-Sounds from `/usr/share/sounds/freedesktop/stereo/` are played via `pw-play` with a fallback to `paplay`.
-
 ---
 
 ## ⌨️ Default Keybindings
 
-> May differ depending on your Hyprland keybind configuration.
+> Defined in `hypr/hyprland-quickshell.lua` (editable via **Settings → Shortcuts**).
 
 | Shortcut | Action |
 |---|---|
-| `Super + Tab` | Toggle Overview (Mission Control) |
-| `Alt + Tab` | Alt-Tab window switcher |
+| `Super + T` | Open terminal (`foot`) |
+| `Super + E` | Open file manager (`thunar`) |
 | `Super + D` | App launcher |
-| `Super + Shift + E` | Power menu |
-| `Super + N` | Notification center |
-| `Super + S` | Settings panel |
+| `Super + A` | Toggle Overview (Mission Control) |
+| `Alt + Tab` | Alt-Tab window switcher |
+| `Super + L` | Lock screen |
+| `Super + S` | Screenshot (Full screen) |
+| `Super + Shift + S` | Screenshot (Region) |
+| `Super + Ctrl + S` | Screenshot (Active window) |
+| `Super + V` | Clipboard manager |
+| `Super + W` | Wallpaper picker |
+| `Super + .` | Keybind viewer |
+| `Super + ,` | Settings panel |
+| `Super + Esc` | Power menu |
+| `Super + Space` | Toggle floating window |
+| `Super + F` | Toggle fullscreen |
+| `Super + Q` | Close active window |
 
 ---
 
