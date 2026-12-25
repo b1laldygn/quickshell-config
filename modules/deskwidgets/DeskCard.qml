@@ -40,6 +40,10 @@ PanelWindow {
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    // Kartlar yığılırken yumuşak süzülme
+    Behavior on margins.top { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+    Behavior on margins.bottom { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+
     function publish() {
         DesktopLayout.report(widgetId, shown ? implicitHeight : 0)
     }
@@ -49,6 +53,9 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
+        opacity: 0
+        Component.onCompleted: opacity = 1
+        Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
         radius: Math.round(16 * SettingsState.scaleFactor)
         color: Qt.rgba(Colors.backgroundAlt.r, Colors.backgroundAlt.g, Colors.backgroundAlt.b, 0.82)
         border.color: Colors.border

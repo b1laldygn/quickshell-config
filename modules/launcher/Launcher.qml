@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     Variants {
@@ -16,13 +17,19 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: LauncherState.visible
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: LauncherState.visible
+                edge: "center"
+            }
 
             anchors { top: true; bottom: true; left: true; right: true }
-            color: "#cc11111b"
+            color: Qt.rgba(0.067, 0.067, 0.106, 0.8 * fx.backdropOpacity)
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: LauncherState.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             property string searchText: ""
             property int selectedIndex: 0
@@ -316,6 +323,9 @@ Scope {
                 Rectangle {
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: -80
+                    opacity: fx.cardOpacity
+                    scale: fx.cardScale
+                    transform: Translate { x: fx.cardX; y: fx.cardY }
                     width: Math.round(500 * SettingsState.scaleFactor)
                     height: Math.round(450 * SettingsState.scaleFactor)
                     radius: 14

@@ -24,18 +24,13 @@ Rectangle {
     color: hoverArea.containsMouse || NowPlayingState.visible ? Colors.hover : "transparent"
 
     Behavior on color { ColorAnimation { duration: 120 } }
+    scale: hoverArea.pressed ? 0.92 : 1.0
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
     function openNowPlaying() {
         const pos = root.mapToItem(null, root.width / 2, root.height)
         NowPlayingState.anchorX = pos.x
-        NetworkState.visible = false
-        AudioDeviceListState.visible = false
-        BluetoothListState.visible = false
-        SystemInfo.panelVisible = false
-        WeatherPanelState.visible = false
-        CalendarState.visible = false
-        ScratchpadState.visible = false
-        ControlCenterState.visible = false
+        PopupManager.closeAllExcept("nowplaying")
         NowPlayingState.toggle()
     }
 

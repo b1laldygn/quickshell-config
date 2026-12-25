@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     Variants {
@@ -14,24 +15,40 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: AudioMixerState.visible
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: AudioMixerState.visible
+                edge: "top"
+            }
 
             anchors { top: true; right: true }
-            margins { top: 44; right: 12 }
+            margins {
+                top: SettingsState.popupStyle === "attached"
+                    ? Math.round(SettingsState.barHeight * SettingsState.scaleFactor)
+                    : Math.round((SettingsState.barHeight + SettingsState.popupBarGap) * SettingsState.scaleFactor)
+                right: SettingsState.popupStyle === "attached" ? 0 : Math.round(12 * SettingsState.scaleFactor)
+            }
 
-            implicitWidth: Math.round(320 * SettingsState.scaleFactor)
+            implicitWidth: Math.round(320 * SettingsState.scaleFactor) + (SettingsState.popupStyle === "attached" ? Math.round(16 * SettingsState.scaleFactor) : 0)
             implicitHeight: Math.min(Math.round(520 * SettingsState.scaleFactor), Math.round(140 * SettingsState.scaleFactor) + streamList.contentHeight)
             color: "transparent"
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.exclusiveZone: -1
 
-            Rectangle {
-                anchors.fill: parent
-                radius: 12
-                color: Colors.backgroundAlt
-                border.color: Colors.border
-                border.width: 1
+            BarPopupSurface {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                width: Math.round(320 * SettingsState.scaleFactor)
+                showRightFillet: false
+                opacity: fx.cardOpacity
+                scale: fx.cardScale
+                transformOrigin: Item.Top
+                transform: Translate { x: fx.cardX; y: fx.cardY }
+                cornerRadius: 14
 
                 ColumnLayout {
                     anchors.fill: parent

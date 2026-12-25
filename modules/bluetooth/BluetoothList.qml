@@ -99,25 +99,20 @@ Scope {
                     onClicked: BluetoothListState.visible = false
                 }
 
-                Rectangle {
+                BarPopupSurface {
                     id: card
-                    readonly property real s: SettingsState.scaleFactor
                     anchors.top: parent.top
                     anchors.left: parent.left
-                    anchors.topMargin: Math.round((SettingsState.barHeight + 8) * s)
-                    anchors.leftMargin: Math.max(8, Math.min(BluetoothListState.anchorX - width / 2, parent.width - width - 8))
+                    anchors.topMargin: card.attached ? 0 : Math.round(SettingsState.popupBarGap * s)
+                    anchors.leftMargin: Math.max(card.attached ? card.filletSize : 8, Math.min(BluetoothListState.anchorX - width / 2, parent.width - width - (card.attached ? card.filletSize : 8)))
                     width: Math.round(310 * s)
                     height: Math.round(340 * s)
-                    radius: Math.round(14 * s)
+                    cornerRadius: Math.round(14 * s)
                     opacity: fx.cardOpacity
                     scale: fx.cardScale
                     transformOrigin: Item.Top
                     transform: Translate { y: fx.cardY }
-                    color: Qt.rgba(Colors.backgroundAlt.r, Colors.backgroundAlt.g, Colors.backgroundAlt.b, 0.96)
-                    border.color: Colors.border
-                    border.width: 1
 
-                    MouseArea { anchors.fill: parent; onClicked: {} }
 
                     ColumnLayout {
                         anchors.fill: parent

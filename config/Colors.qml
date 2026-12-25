@@ -36,6 +36,19 @@ QtObject {
     property color warning: yellow
     property color success: green
 
+    // Tema değişimlerinde yumuşak renk geçişi
+    Behavior on background { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on backgroundAlt { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on foreground { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on foregroundMuted { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on accent { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on accentText { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on hover { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on active { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on border { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on surface0 { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on surface1 { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+
     // Wallpaper'dan üretilen paleti uygula
     function applyPalette(p) {
         background = p.background

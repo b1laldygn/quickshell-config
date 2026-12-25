@@ -13,6 +13,8 @@ Rectangle {
     radius: Math.round(6 * s)
     color: hoverArea.containsMouse || ScratchpadState.visible ? Colors.hover : "transparent"
     Behavior on color { ColorAnimation { duration: 120 } }
+    scale: hoverArea.pressed ? 0.94 : 1.0
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
     RowLayout {
         id: contentRow
@@ -52,12 +54,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton) {
-                NetworkState.visible = false
-                AudioDeviceListState.visible = false
-                BluetoothListState.visible = false
-                SystemInfo.panelVisible = false
-                WeatherPanelState.visible = false
-                CalendarState.visible = false
+                PopupManager.closeAllExcept("scratchpad")
                 ScratchpadState.toggle()
             } else if (mouse.button === Qt.RightButton) {
                 ScratchpadState.stashActive()

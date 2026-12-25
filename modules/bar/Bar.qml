@@ -26,6 +26,16 @@ Scope {
             implicitHeight: Math.round(SettingsState.barHeight * SettingsState.scaleFactor)
             color: Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, SettingsState.barOpacity / 100)
 
+            // Alt ince çizgi
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                visible: SettingsState.popupStyle !== "attached"
+                color: Qt.rgba(Colors.border.r, Colors.border.g, Colors.border.b, 0.45)
+            }
+
             // Sol: Kontrol Merkezi + durum özetleri
             RowLayout {
                 anchors.left: parent.left

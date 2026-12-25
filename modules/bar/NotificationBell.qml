@@ -12,11 +12,13 @@ Rectangle {
         ? Colors.hover
         : (SettingsState.dndEnabled ? Qt.rgba(0.98, 0.70, 0.53, 0.18) : "transparent")
     Behavior on color { ColorAnimation { duration: 120 } }
+    scale: hoverArea.pressed ? 0.92 : 1.0
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
     Text {
         anchors.centerIn: parent
         text: SettingsState.dndEnabled ? "󰂛" : "󰂚"
-        color: SettingsState.dndEnabled ? (Colors.warning || "#fab387") : "#F5F5F5"
+        color: SettingsState.dndEnabled ? (Colors.warning || "#fab387") : Colors.foreground
         font.pixelSize: Math.round(14 * SettingsState.scaleFactor)
         font.family: "JetBrainsMono Nerd Font"
     }
@@ -42,6 +44,7 @@ Rectangle {
             if (mouse.button === Qt.RightButton) {
                 NotificationService.toggleDnd()
             } else {
+                PopupManager.closeAllExcept("notifications")
                 NotificationService.toggleCenter()
             }
         }

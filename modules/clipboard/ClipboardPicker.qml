@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     Variants {
@@ -15,13 +16,19 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: ClipboardState.visible
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: ClipboardState.visible
+                edge: "center"
+            }
 
             anchors { top: true; bottom: true; left: true; right: true }
-            color: "#cc11111b"
+            color: Qt.rgba(0.067, 0.067, 0.106, 0.8 * fx.backdropOpacity)
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: ClipboardState.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             property string filterText: ""
             property string activeTab: "all" // all | pinned | images
@@ -68,6 +75,9 @@ Scope {
 
                 Rectangle {
                     anchors.centerIn: parent
+                    opacity: fx.cardOpacity
+                    scale: fx.cardScale
+                    transform: Translate { x: fx.cardX; y: fx.cardY }
                     width: Math.round(520 * SettingsState.scaleFactor)
                     height: Math.round(580 * SettingsState.scaleFactor)
                     radius: 14

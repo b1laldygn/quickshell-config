@@ -3,12 +3,25 @@
 ------------------
 
 hl.monitor({
+    output   = "eDP-1",
+    mode     = "preferred",
+    position = "0x0",
+    scale    = 1,
+})
+
+hl.monitor({
+    output   = "HDMI-A-1",
+    mode     = "preferred",
+    position = "auto-left",
+    scale    = 1,
+})
+
+hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
     scale    = 1,
 })
-
 
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
@@ -77,7 +90,7 @@ hl.config({
         gaps_out    = 10,
         border_size = 2,
         col = {
-            active_border   = "rgba(ffffffaa)",
+            active_border   = { colors = { "rgba(89b4faee)", "rgba(cba6f7ee)" }, angle = 45 },
             inactive_border = "rgba(595959aa)",
         },
         layout = "dwindle",
@@ -90,8 +103,9 @@ hl.config({
 
         blur = {
             enabled           = true,
-            size              = 6,
-            passes            = 2,
+            size              = 7,
+            passes            = 3,
+            vibrancy          = 0.18,
             new_optimizations = true,
             ignore_opacity    = true,
         },
@@ -114,21 +128,28 @@ hl.config({
 ---- ANIMATIONS ----
 --------------------
 
-hl.curve("easeOutQuint", { type = "bezier", points = { { 0.22, 1.0 }, { 0.36, 1.0  } } })
-hl.curve("fluentDecel",  { type = "bezier", points = { { 0.0,  0.2 }, { 0.1,  1.0  } } })
-hl.curve("smoothSpring", { type = "bezier", points = { { 0.16, 1.0 }, { 0.3,  1.0  } } })
-hl.curve("snappy",       { type = "bezier", points = { { 0.05, 0.9 }, { 0.1,  1.04 } } })
+hl.curve("fluidSpring", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1,  1.05 } } })
+hl.curve("emphDecel",   { type = "bezier", points = { { 0.05, 0.7 }, { 0.1,  1.0  } } })
+hl.curve("smoothOut",   { type = "bezier", points = { { 0.22, 1.0 }, { 0.36, 1.0  } } })
+hl.curve("windGlide",   { type = "bezier", points = { { 0.16, 1.0 }, { 0.3,  1.0  } } })
+hl.curve("linear",      { type = "bezier", points = { { 0.0,  0.0 }, { 1.0,  1.0  } } })
 
-hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4, bezier = "snappy",       style = "popin 86%" })
-hl.animation({ leaf = "windowsOut",       enabled = true, speed = 3, bezier = "fluentDecel",  style = "popin 88%" })
-hl.animation({ leaf = "windowsMove",      enabled = true, speed = 4, bezier = "smoothSpring", style = "slide" })
-hl.animation({ leaf = "fadeIn",           enabled = true, speed = 3, bezier = "easeOutQuint" })
-hl.animation({ leaf = "fadeOut",          enabled = true, speed = 3, bezier = "fluentDecel" })
-hl.animation({ leaf = "border",           enabled = true, speed = 5, bezier = "easeOutQuint" })
-hl.animation({ leaf = "workspaces",       enabled = true, speed = 5, bezier = "easeOutQuint", style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slidevert" })
-hl.animation({ leaf = "layersIn",         enabled = true, speed = 3, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",        enabled = true, speed = 2, bezier = "fluentDecel",  style = "fade" })
+hl.animation({ leaf = "windowsIn",           enabled = true, speed = 4,  bezier = "fluidSpring", style = "popin 82%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 3,  bezier = "emphDecel",   style = "popin 88%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 4,  bezier = "windGlide",   style = "slide" })
+hl.animation({ leaf = "fadeIn",              enabled = true, speed = 3,  bezier = "smoothOut" })
+hl.animation({ leaf = "fadeOut",             enabled = true, speed = 3,  bezier = "emphDecel" })
+hl.animation({ leaf = "fadeSwitch",          enabled = true, speed = 4,  bezier = "smoothOut" })
+hl.animation({ leaf = "fadeShadow",          enabled = true, speed = 4,  bezier = "smoothOut" })
+hl.animation({ leaf = "fadeDim",             enabled = true, speed = 4,  bezier = "smoothOut" })
+hl.animation({ leaf = "border",              enabled = true, speed = 6,  bezier = "smoothOut" })
+hl.animation({ leaf = "borderangle",         enabled = true, speed = 45, bezier = "linear",      style = "loop" })
+hl.animation({ leaf = "workspacesIn",        enabled = true, speed = 5,  bezier = "smoothOut",   style = "slidefade 20%" })
+hl.animation({ leaf = "workspacesOut",       enabled = true, speed = 4,  bezier = "emphDecel",   style = "slidefade 20%" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4,  bezier = "fluidSpring", style = "slidevert" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 3,  bezier = "emphDecel",   style = "slidevert" })
+hl.animation({ leaf = "layersIn",            enabled = true, speed = 3,  bezier = "smoothOut",   style = "fade" })
+hl.animation({ leaf = "layersOut",           enabled = true, speed = 2,  bezier = "emphDecel",   style = "fade" })
 
 
 ---------------------
@@ -137,16 +158,17 @@ hl.animation({ leaf = "layersOut",        enabled = true, speed = 2, bezier = "f
 
 local mainMod = "SUPER"
 
-hl.bind(mainMod .. " + T",      hl.dsp.exec_cmd("foot"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
 hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call launcher toggle"))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call overview toggle"))
 hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call lock lock"), { description = "Lock Screen" })
-hl.bind(mainMod .. " + S",      hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh full"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh region"))
-hl.bind(mainMod .. " + CTRL + S",  hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh window"))
+local homeDir = os.getenv("HOME") or "/home/bilal"
+hl.bind(mainMod .. " + S",           hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh full"),   { description = "Screenshot (Full)" })
+hl.bind(mainMod .. " + SHIFT + S",   hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh region"), { description = "Screenshot (Region)" })
+hl.bind(mainMod .. " + CTRL + S",    hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh window"), { description = "Screenshot (Window)" })
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call clipboard toggle"))
 hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("quickshell -c myconfig ipc call powermenu toggle"))
 hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("quickshell -c myconfig ipc call keybinds toggle"))
@@ -168,6 +190,9 @@ hl.bind(mainMod .. " + space",         hl.dsp.exec_cmd("/home/bilal/.config/hypr
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("hyprctl dispatch focusmonitor +1"),   { description = "Focus Next Monitor" })
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("hyprctl dispatch movewindow mon:+1"), { description = "Move Window to Next Monitor" })
 
 hl.bind(mainMod .. " + left",  hl.dsp.window.move({ direction = "left" }))
 hl.bind(mainMod .. " + right", hl.dsp.window.move({ direction = "right" }))

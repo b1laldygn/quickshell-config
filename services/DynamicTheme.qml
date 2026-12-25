@@ -90,6 +90,13 @@ QtObject {
         const dimLight = 45
         const brightLight = 65
 
+        const accent2 = root.hslToHex((accentHsl.h + 35) % 360, Math.max(45, Math.min(85, accentHsl.s)), Math.max(50, Math.min(70, accentHsl.l)))
+        root.pendingHyprBorders = {
+            active1: accent,
+            active2: accent2,
+            inactive: root.mix(background, "#ffffff", 0.12)
+        }
+
         root.pendingHyprlock = {
             bg: background,
             card: backgroundAlt,
@@ -161,7 +168,9 @@ QtObject {
     // ---- foot terminal & hyprlock ----
     property var pendingFoot: null
     property var pendingHyprlock: null
+    property var pendingHyprBorders: null
     property Process footWriteProc: Process { command: [] }
+    property Process hyprBorderProc: Process { command: [] }
     property Process footReloadProc: Process { command: ["pkill", "-SIGUSR1", "foot"] }
 
     property Timer footDebounce: Timer {
@@ -226,5 +235,15 @@ QtObject {
         ]
         footWriteProc.running = true
         footReloadDelay.restart()
+
+        const hb = root.pendingHyprBorders
+        if (hb) {
+            hyprBorderProc.command = [
+                "sh", "-c",
+                'hyprctl keyword general:col.active_border "rgba($1ee) rgba($2ee) 45deg" >/dev/null 2>&1; hyprctl keyword general:col.inactive_border "rgba($3aa)" >/dev/null 2>&1; true',
+                "_", strip(hb.active1), strip(hb.active2), strip(hb.inactive)
+            ]
+            hyprBorderProc.running = true
+        }
     }
 }

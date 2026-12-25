@@ -18,13 +18,80 @@ Rectangle {
     border.color: isCritical ? Colors.danger : Colors.border
     border.width: isCritical ? 2 : 1
 
-    // Kritik veya otomatik kapatma zamanlayıcısı
-    Timer {
-        running: card.notification && card.notification.urgency !== 2
-        interval: card.notification && card.notification.expireTimeout > 0
-                    ? card.notification.expireTimeout : SettingsState.notificationTimeout * 1000
-        onTriggered: NotificationService.dismiss(card.notification.id)
+    // ---- Animasyon durumu ----
+    property real xOffset: 64
+    property real life: 1
+    property bool dismissing: false
+    readonly property int lifeMs: (card.notification && card.notification.expireTimeout > 0)
+        ? card.notification.expireTimeout : SettingsState.notificationTimeout * 1000
+
+    opacity: 0
+    scale: 0.94
+    transform: Translate { x: card.xOffset }
+
+    function dismissAnimated() {
+        if (dismissing) return
+        dismissing = true
+        exitAnim.start()
     }
+
+    Component.onCompleted: enterAnim.start()
+
+    ParallelAnimation {
+        id: enterAnim
+        NumberAnimation { target: card; property: "xOffset"; to: 0; duration: 280; easing.type: Easing.OutQuint }
+        NumberAnimation { target: card; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutQuint }
+        NumberAnimation { target: card; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutQuint }
+    }
+
+    SequentialAnimation {
+        id: exitAnim
+        ParallelAnimation {
+            NumberAnimation { target: card; property: "xOffset"; to: 72; duration: 180; easing.type: Easing.InCubic }
+            NumberAnimation { target: card; property: "opacity"; to: 0; duration: 180; easing.type: Easing.InCubic }
+            NumberAnimation { target: card; property: "scale"; to: 0.94; duration: 180; easing.type: Easing.InCubic }
+        }
+        ScriptAction { script: if (card.notification) NotificationService.dismiss(card.notification.id) }
+    }
+
+    HoverHandler { id: cardHover }
+
+    // Otomatik kapatma: üzerine gelince duraklar
+    NumberAnimation {
+        id: lifeAnim
+        target: card
+        property: "life"
+        from: 1
+        to: 0
+        duration: Math.max(500, card.lifeMs)
+        running: card.notification && card.notification.urgency !== 2 && !card.dismissing
+        onFinished: card.dismissAnimated()
+    }
+
+    Connections {
+        target: cardHover
+        function onHoveredChanged() {
+            if (!lifeAnim.running) return
+            if (cardHover.hovered) lifeAnim.pause()
+            else lifeAnim.resume()
+        }
+    }
+
+    // Geri sayım çubuğu
+    Rectangle {
+        visible: !card.isCritical
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: card.radius
+        anchors.bottomMargin: 2
+        height: 2
+        radius: 1
+        width: Math.max(0, (parent.width - card.radius * 2) * card.life)
+        color: Colors.accent
+        opacity: 0.7
+    }
+
+    // (otomatik kapatma lifeAnim ile yapılıyor)
 
     // Sol aciliyet renk şeridi
     Rectangle {
@@ -134,7 +201,7 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             NotificationService.muteApp(card.appName)
-                            NotificationService.dismiss(card.notification.id)
+                            card.dismissAnimated()
                         }
                     }
                 }
@@ -158,7 +225,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationService.dismiss(card.notification.id)
+                        onClicked: card.dismissAnimated()
                     }
                 }
             }
@@ -196,7 +263,7 @@ Rectangle {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             modelData.invoke()
-                            NotificationService.dismiss(card.notification.id)
+                            card.dismissAnimated()
                         }
                     }
                 }

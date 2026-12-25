@@ -13,6 +13,8 @@ Scope {
             property var modelData
             screen: modelData
 
+            visible: NotificationService.notifications.length > 0
+
             anchors {
                 top: true
                 right: true

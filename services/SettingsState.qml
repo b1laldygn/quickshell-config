@@ -77,6 +77,8 @@ QtObject {
     property bool overviewLivePreview: true
     property bool overviewShowCaption: true
     property string popupAnimation: "slide"   // none | fade | slide | scale | pop | drop
+    property string popupStyle: "attached"   // attached | floating
+    property int popupBarGap: 8
     property int popupAnimDuration: 220
 
     property bool settingsVisible: false
@@ -100,7 +102,7 @@ QtObject {
         "blockedApps", "mutedApps",
         "overviewWorkspaceCount", "overviewColumns", "overviewCellWidth",
         "overviewHideEmpty", "overviewLivePreview", "overviewShowCaption",
-        "popupAnimation", "popupAnimDuration", "lockOnStart"    ]
+        "popupAnimation", "popupAnimDuration", "popupStyle", "popupBarGap", "lockOnStart"    ]
 
     property Process saveProc: Process { command: [] }
 

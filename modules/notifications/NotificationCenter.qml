@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     id: rootCenter
@@ -17,15 +18,23 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: NotificationService.centerVisible
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: NotificationService.centerVisible
+                edge: SettingsState.popupStyle === "attached" ? "top" : "right"
+            }
 
             anchors { top: true; right: true }
             margins {
-                top: Math.round(44 * SettingsState.scaleFactor)
-                right: Math.round(12 * SettingsState.scaleFactor)
+                top: SettingsState.popupStyle === "attached"
+                    ? Math.round(SettingsState.barHeight * SettingsState.scaleFactor)
+                    : Math.round((SettingsState.barHeight + SettingsState.popupBarGap) * SettingsState.scaleFactor)
+                right: SettingsState.popupStyle === "attached" ? 0 : Math.round(12 * SettingsState.scaleFactor)
             }
 
-            implicitWidth: Math.round(360 * SettingsState.scaleFactor)
+            implicitWidth: Math.round(360 * SettingsState.scaleFactor) + (SettingsState.popupStyle === "attached" ? Math.round(16 * SettingsState.scaleFactor) : 0)
             implicitHeight: Math.min(
                 Math.round(580 * SettingsState.scaleFactor),
                 headerCol.implicitHeight + (filteredHistory.length > 0 ? historyList.contentHeight + 20 : 80)
@@ -64,12 +73,17 @@ Scope {
                 })
             }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Math.round(12 * SettingsState.scaleFactor)
-                color: Colors.backgroundAlt
-                border.color: Colors.border
-                border.width: 1
+            BarPopupSurface {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                width: Math.round(360 * SettingsState.scaleFactor)
+                showRightFillet: false
+                opacity: fx.cardOpacity
+                scale: fx.cardScale
+                transformOrigin: Item.Top
+                transform: Translate { x: fx.cardX; y: fx.cardY }
+                cornerRadius: Math.round(14 * SettingsState.scaleFactor)
 
                 ColumnLayout {
                     id: headerCol

@@ -74,25 +74,20 @@ Scope {
                     onClicked: CalendarState.visible = false
                 }
 
-                Rectangle {
+                BarPopupSurface {
                     id: card
-                    readonly property real s: SettingsState.scaleFactor
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.topMargin: Math.round((SettingsState.barHeight + 8) * s)
+                    anchors.topMargin: card.attached ? 0 : Math.round(SettingsState.popupBarGap * s)
                     width: Math.round(300 * s)
                     height: Math.round(335 * s)
-                    radius: Math.round(14 * s)
-                    color: Qt.rgba(Colors.backgroundAlt.r, Colors.backgroundAlt.g, Colors.backgroundAlt.b, 0.96)
-                    border.color: Colors.border
-                    border.width: 1
+                    cornerRadius: Math.round(14 * s)
 
                     opacity: fx.cardOpacity
                     scale: fx.cardScale
                     transformOrigin: Item.Top
                     transform: Translate { y: fx.cardY }
 
-                    MouseArea { anchors.fill: parent; onClicked: {} }
 
                     ColumnLayout {
                         anchors.fill: parent

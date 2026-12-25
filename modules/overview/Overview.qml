@@ -17,13 +17,14 @@ Scope {
             property var modelData
             screen: modelData
 
-            visible: OverviewState.visible
+            property bool windowShown: false
+            visible: windowShown
 
             anchors { top: true; bottom: true; left: true; right: true }
-            color: Qt.rgba(0.06, 0.06, 0.09, 0.88)
+            color: Qt.rgba(0.06, 0.06, 0.09, 0.88 * openAmount)
 
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: OverviewState.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             // ---- Boyutlar (Ayarlar ve GUI Scale ile uyumlu) ----
             readonly property int gap: Math.round(16 * SettingsState.scaleFactor)
@@ -361,8 +362,35 @@ Scope {
                 property: "openAmount"
                 from: 0
                 to: 1
-                duration: 220
+                duration: 260
                 easing.type: Easing.OutCubic
+            }
+
+            NumberAnimation {
+                id: closeAnim
+                target: overviewWindow
+                property: "openAmount"
+                to: 0
+                duration: 180
+                easing.type: Easing.InCubic
+                onFinished: overviewWindow.windowShown = false
+            }
+
+            Connections {
+                target: OverviewState
+                function onVisibleChanged() {
+                    if (OverviewState.visible) {
+                        closeAnim.stop()
+                        overviewWindow.windowShown = true
+                    } else if (overviewWindow.windowShown) {
+                        openAnim.stop()
+                        closeAnim.restart()
+                    }
+                }
+            }
+
+            Component.onCompleted: {
+                if (OverviewState.visible) windowShown = true
             }
 
             // ---- Zamanlayıcılar ----

@@ -3,3 +3,5 @@ pinned_clipboard.json
 pinned_images/
 *.bak.*
 *.log
+__pycache__/
+*.pyc

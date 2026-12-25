@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     Variants {
@@ -15,10 +16,16 @@ Scope {
             screen: modelData
 
             // 'visible' yerine 'isOpen' kullanıyoruz (çakışmayı önlemek için)
-            visible: AltTabState.isOpen
+            visible: fx.shown
+
+            PopupFx {
+                id: fx
+                open: AltTabState.isOpen
+                edge: "center"
+            }
 
             anchors { top: true; bottom: true; left: true; right: true }
-            color: "#aa11111b"
+            color: Qt.rgba(0.067, 0.067, 0.106, 0.67 * fx.backdropOpacity)
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: AltTabState.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -41,6 +48,9 @@ Scope {
 
             Rectangle {
                 anchors.centerIn: parent
+                opacity: fx.cardOpacity
+                scale: fx.cardScale
+                transform: Translate { x: fx.cardX; y: fx.cardY }
                 width: Math.min(parent.width * 0.8, Math.max(360, rowLayout.implicitWidth + 40))
                 height: 140
                 radius: 16
@@ -68,6 +78,8 @@ Scope {
                                 border.color: index === AltTabState.selectedIndex ? Colors.accent : "transparent"
                                 border.width: 2
 
+                                scale: index === AltTabState.selectedIndex ? 1.08 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 property string appId: modelData.wayland?.appId || ""

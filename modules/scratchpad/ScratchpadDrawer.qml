@@ -49,25 +49,21 @@ Scope {
                     onClicked: ScratchpadState.visible = false
                 }
 
-                Rectangle {
+                BarPopupSurface {
                     id: card
-                    readonly property real s: SettingsState.scaleFactor
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.topMargin: Math.round((SettingsState.barHeight + 8) * s)
-                    anchors.rightMargin: Math.round(12 * s)
+                    anchors.topMargin: card.attached ? 0 : Math.round(SettingsState.popupBarGap * s)
+                    anchors.rightMargin: card.attached ? 0 : Math.round(12 * s)
+                    showRightFillet: !card.attached
                     width: Math.round(330 * s)
                     height: Math.min(Math.round(500 * s), mainCol.implicitHeight + Math.round(28 * s))
-                    radius: Math.round(14 * s)
+                    cornerRadius: Math.round(14 * s)
                     opacity: fx.cardOpacity
                     scale: fx.cardScale
                     transformOrigin: Item.TopRight
                     transform: Translate { y: fx.cardY }
-                    color: Qt.rgba(Colors.backgroundAlt.r, Colors.backgroundAlt.g, Colors.backgroundAlt.b, 0.96)
-                    border.color: Colors.border
-                    border.width: 1
 
-                    MouseArea { anchors.fill: parent; onClicked: {} }
 
                     ColumnLayout {
                         id: mainCol

@@ -1,19 +1,36 @@
 // modules/wallpaper/WallpaperPicker.qml
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import "root:/config"
 import "root:/services"
+import "root:/modules/common"
 
 Scope {
     PanelWindow {
         id: pickerWindow
-        screen: Quickshell.screens[0]
+        screen: {
+            const mon = Hyprland.focusedMonitor
+            if (mon) {
+                for (let i = 0; i < Quickshell.screens.length; i++) {
+                    if (Quickshell.screens[i].name === mon.name)
+                        return Quickshell.screens[i]
+                }
+            }
+            return Quickshell.screens[0]
+        }
 
-        visible: WallpaperPickerState.visible
+        visible: fx.shown
+
+        PopupFx {
+            id: fx
+            open: WallpaperPickerState.visible
+            edge: "center"
+        }
 
         anchors {
             top: true
@@ -22,10 +39,10 @@ Scope {
             right: true
         }
 
-        color: "#cc11111b"
+        color: Qt.rgba(0.067, 0.067, 0.106, 0.8 * fx.backdropOpacity)
 
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: WallpaperPickerState.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         property string hoveredName: ""
 
@@ -114,9 +131,12 @@ Scope {
 
             Rectangle {
                 anchors.centerIn: parent
+                opacity: fx.cardOpacity
+                scale: fx.cardScale
+                transform: Translate { x: fx.cardX; y: fx.cardY }
                 // Pencere genişliğini Grid (5 sütun * 160px = 800px) + Sağ Panel (300px) + Aralıklar kadar daraltıyoruz
-                width: 1160
-                height: 640
+                width: Math.min(1160, parent.width * 0.94)
+                height: Math.min(640, parent.height * 0.90)
                 radius: 12
                 color: Colors.backgroundAlt
                 border.color: Colors.border

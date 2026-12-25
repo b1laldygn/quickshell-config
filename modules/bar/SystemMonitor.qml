@@ -11,6 +11,8 @@ Rectangle {
     radius: Math.round(6 * SettingsState.scaleFactor)
     color: hoverArea.containsMouse || SystemInfo.panelVisible ? Colors.hover : "transparent"
     Behavior on color { ColorAnimation { duration: 120 } }
+    scale: hoverArea.pressed ? 0.94 : 1.0
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
     RowLayout {
         id: content
@@ -29,7 +31,7 @@ Rectangle {
 
             Text {
                 text: Math.round(SystemInfo.cpuUsage * 100) + "%"
-                color: SystemInfo.cpuUsage > 0.85 ? Colors.danger : "#F5F5F5"
+                color: SystemInfo.cpuUsage > 0.85 ? Colors.danger : Colors.foreground
                 font.pixelSize: Math.round(11 * SettingsState.scaleFactor)
             }
         }
@@ -46,7 +48,7 @@ Rectangle {
 
             Text {
                 text: Math.round(SystemInfo.memUsage * 100) + "%"
-                color: SystemInfo.memUsage > 0.85 ? Colors.danger : "#F5F5F5"
+                color: SystemInfo.memUsage > 0.85 ? Colors.danger : Colors.foreground
                 font.pixelSize: Math.round(11 * SettingsState.scaleFactor)
             }
         }
@@ -60,11 +62,7 @@ Rectangle {
         onClicked: {
             const pos = root.mapToItem(null, root.width / 2, root.height)
             SystemInfo.anchorX = pos.x
-            NetworkState.visible = false
-            AudioDeviceListState.visible = false
-            BluetoothListState.visible = false
-            WeatherPanelState.visible = false
-            CalendarState.visible = false
+            PopupManager.closeAllExcept("sysmon")
             SystemInfo.togglePanel()
         }
     }
