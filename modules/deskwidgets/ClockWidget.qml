@@ -1,6 +1,5 @@
 // modules/deskwidgets/ClockWidget.qml
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import "root:/config"
@@ -10,207 +9,212 @@ Scope {
     Variants {
         model: Quickshell.screens
 
-        PanelWindow {
-            id: clockWindow
+        DeskCard {
+            id: clockCard
             property var modelData
             screen: modelData
 
-            visible: SettingsState.showClockWidget
+            widgetId: "clock"
+            shown: SettingsState.showClockWidget
+            corner: SettingsState.clockWidgetCorner
 
-            readonly property string corner: SettingsState.clockWidgetCorner
             readonly property bool isAnalog: SettingsState.clockStyle === "analog"
             readonly property bool showSecs: SettingsState.deskClockSeconds
-            readonly property real stackOffset: DesktopLayout.offsetFor("clock")
             property date now: new Date()
 
-            anchors {
-                top: corner.includes("top")
-                bottom: corner.includes("bottom")
-                left: corner.includes("left")
-                right: corner.includes("right")
-            }
-            margins {
-                top: Math.round(60 * SettingsState.scaleFactor) + (corner.includes("top") ? stackOffset : 0)
-                bottom: Math.round(40 * SettingsState.scaleFactor) + (corner.includes("bottom") ? stackOffset : 0)
-                left: Math.round(30 * SettingsState.scaleFactor)
-                right: Math.round(30 * SettingsState.scaleFactor)
-            }
-
-            implicitWidth: isAnalog ? Math.round(210 * SettingsState.scaleFactor) : digitalCol.implicitWidth + Math.round(48 * SettingsState.scaleFactor)
-            implicitHeight: (isAnalog ? analogCol.implicitHeight : digitalCol.implicitHeight) + Math.round(32 * SettingsState.scaleFactor)
-            color: "transparent"
-
-            WlrLayershell.layer: WlrLayer.Bottom
-            WlrLayershell.exclusiveZone: -1
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            function publish() { DesktopLayout.report("clock", visible ? implicitHeight : 0) }
-            onImplicitHeightChanged: publish()
-            onVisibleChanged: publish()
-            Component.onCompleted: publish()
+            cardWidth: isAnalog
+                ? Math.round(212 * s)
+                : Math.max(Math.round(220 * s), digitalCol.implicitWidth + Math.round(48 * s))
 
             Timer {
-                interval: 1000
-                running: clockWindow.visible
+                interval: (clockCard.isAnalog && clockCard.showSecs) ? 100 : 1000
+                running: SettingsState.showClockWidget
                 repeat: true
-                onTriggered: clockWindow.now = new Date()
+                onTriggered: clockCard.now = new Date()
             }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Math.round(16 * SettingsState.scaleFactor)
-                color: Qt.rgba(Colors.backgroundAlt.r, Colors.backgroundAlt.g, Colors.backgroundAlt.b, 0.82)
-                border.color: Colors.border
-                border.width: 1
+            // ---------------- DİJİTAL ----------------
+            ColumnLayout {
+                id: digitalCol
+                visible: !clockCard.isAnalog
+                Layout.alignment: Qt.AlignHCenter
+                spacing: Math.round(2 * clockCard.s)
 
-                // ---------------- DİJİTAL ----------------
-                ColumnLayout {
-                    id: digitalCol
-                    visible: !clockWindow.isAnalog
-                    anchors.centerIn: parent
-                    spacing: Math.round(2 * SettingsState.scaleFactor)
-
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: Math.round(6 * SettingsState.scaleFactor)
-
-                        Text {
-                            text: TimeFormat.hm(clockWindow.now)
-                            color: "#F5F5F5"
-                            font.pixelSize: Math.round(56 * SettingsState.scaleFactor)
-                            font.bold: true
-                        }
-
-                        ColumnLayout {
-                            visible: clockWindow.showSecs || TimeFormat.suffix(clockWindow.now) !== ""
-                            Layout.alignment: Qt.AlignBottom
-                            Layout.bottomMargin: Math.round(10 * SettingsState.scaleFactor)
-                            spacing: 0
-
-                            Text {
-                                visible: clockWindow.showSecs
-                                text: TimeFormat.seconds(clockWindow.now)
-                                color: Colors.accent
-                                font.pixelSize: Math.round(22 * SettingsState.scaleFactor)
-                                font.bold: true
-                                Layout.preferredWidth: Math.round(34 * SettingsState.scaleFactor)
-                            }
-
-                            Text {
-                                visible: text !== ""
-                                text: TimeFormat.suffix(clockWindow.now)
-                                color: Colors.foregroundMuted
-                                font.pixelSize: Math.round(14 * SettingsState.scaleFactor)
-                                font.bold: true
-                            }
-                        }
-                    }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Math.round(6 * clockCard.s)
 
                     Text {
-                        text: TimeFormat.dateText(clockWindow.now)
-                        color: Colors.foregroundMuted
-                        font.pixelSize: Math.round(14 * SettingsState.scaleFactor)
-                        Layout.alignment: Qt.AlignHCenter
+                        text: TimeFormat.hm(clockCard.now)
+                        color: Colors.foreground
+                        font.pixelSize: Math.round(54 * clockCard.s)
+                        font.bold: true
+                    }
+
+                    ColumnLayout {
+                        visible: clockCard.showSecs || TimeFormat.suffix(clockCard.now) !== ""
+                        Layout.alignment: Qt.AlignBottom
+                        Layout.bottomMargin: Math.round(10 * clockCard.s)
+                        spacing: 0
+
+                        Text {
+                            visible: clockCard.showSecs
+                            text: TimeFormat.seconds(clockCard.now)
+                            color: Colors.accent
+                            font.pixelSize: Math.round(21 * clockCard.s)
+                            font.bold: true
+                            Layout.preferredWidth: Math.round(32 * clockCard.s)
+                        }
+
+                        Text {
+                            visible: text !== ""
+                            text: TimeFormat.suffix(clockCard.now)
+                            color: Colors.foregroundMuted
+                            font.pixelSize: Math.round(13 * clockCard.s)
+                            font.bold: true
+                        }
                     }
                 }
 
-                // ---------------- ANALOG ----------------
-                ColumnLayout {
-                    id: analogCol
-                    visible: clockWindow.isAnalog
-                    anchors.centerIn: parent
-                    spacing: Math.round(8 * SettingsState.scaleFactor)
+                Text {
+                    text: TimeFormat.dateText(clockCard.now)
+                    color: Colors.foregroundMuted
+                    font.pixelSize: Math.round(13 * clockCard.s)
+                    Layout.alignment: Qt.AlignHCenter
+                }
+            }
 
-                    Item {
-                        id: face
-                        Layout.preferredWidth: Math.round(150 * SettingsState.scaleFactor)
-                        Layout.preferredHeight: Math.round(150 * SettingsState.scaleFactor)
-                        Layout.alignment: Qt.AlignHCenter
+            // ---------------- ANALOG ----------------
+            ColumnLayout {
+                id: analogCol
+                visible: clockCard.isAnalog
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Math.round(4 * clockCard.s)
+                spacing: Math.round(8 * clockCard.s)
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-                            color: Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, 0.45)
-                            border.color: Colors.border
-                            border.width: 2
-                        }
+                Item {
+                    id: face
+                    Layout.preferredWidth: Math.round(156 * clockCard.s)
+                    Layout.preferredHeight: Math.round(156 * clockCard.s)
+                    Layout.alignment: Qt.AlignHCenter
 
-                        Repeater {
-                            model: 12
+                    // Dış kadran
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: Qt.rgba(Colors.background.r, Colors.background.g, Colors.background.b, 0.45)
+                        border.color: Colors.border
+                        border.width: Math.max(1, Math.round(2 * clockCard.s))
+                    }
 
-                            Item {
-                                anchors.fill: parent
-                                rotation: index * 30
+                    // İç ince halka
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: Math.round(12 * clockCard.s)
+                        radius: width / 2
+                        color: "transparent"
+                        border.color: Qt.rgba(Colors.foregroundMuted.r, Colors.foregroundMuted.g, Colors.foregroundMuted.b, 0.14)
+                        border.width: 1
+                    }
 
-                                Rectangle {
-                                    width: index % 3 === 0 ? Math.max(2, Math.round(3 * SettingsState.scaleFactor)) : Math.max(1, Math.round(2 * SettingsState.scaleFactor))
-                                    height: index % 3 === 0 ? Math.round(10 * SettingsState.scaleFactor) : Math.round(6 * SettingsState.scaleFactor)
-                                    radius: 1
-                                    color: index % 3 === 0 ? Colors.accent : Colors.foregroundMuted
-                                    x: (parent.width - width) / 2
-                                    y: Math.round(6 * SettingsState.scaleFactor)
-                                }
-                            }
-                        }
-
-                        Item {
-                            anchors.fill: parent
-                            rotation: (clockWindow.now.getHours() % 12) * 30 + clockWindow.now.getMinutes() * 0.5
-
-                            Rectangle {
-                                width: Math.max(2, Math.round(5 * SettingsState.scaleFactor))
-                                height: face.height * 0.24
-                                radius: width / 2
-                                color: "#F5F5F5"
-                                x: (parent.width - width) / 2
-                                y: parent.height / 2 - height
-                            }
-                        }
+                    // 60'lık kadran çizgileri
+                    Repeater {
+                        model: 60
 
                         Item {
                             anchors.fill: parent
-                            rotation: clockWindow.now.getMinutes() * 6 + clockWindow.now.getSeconds() * 0.1
+                            rotation: index * 6
+
+                            readonly property bool isQuarter: index % 15 === 0
+                            readonly property bool isHour: index % 5 === 0
 
                             Rectangle {
-                                width: Math.max(2, Math.round(4 * SettingsState.scaleFactor))
-                                height: face.height * 0.36
-                                radius: width / 2
-                                color: "#F5F5F5"
-                                x: (parent.width - width) / 2
-                                y: parent.height / 2 - height
-                            }
-                        }
-
-                        Item {
-                            visible: clockWindow.showSecs
-                            anchors.fill: parent
-                            rotation: clockWindow.now.getSeconds() * 6
-
-                            Rectangle {
-                                width: Math.max(1, Math.round(2 * SettingsState.scaleFactor))
-                                height: face.height * 0.42 + Math.round(14 * SettingsState.scaleFactor)
+                                width: isQuarter
+                                    ? Math.max(2, Math.round(3 * clockCard.s))
+                                    : (isHour ? Math.max(2, Math.round(2 * clockCard.s)) : 1)
+                                height: isQuarter
+                                    ? Math.round(10 * clockCard.s)
+                                    : (isHour ? Math.round(7 * clockCard.s) : Math.round(4 * clockCard.s))
                                 radius: 1
-                                color: Colors.accent
+                                color: isQuarter
+                                    ? Colors.accent
+                                    : (isHour ? Colors.foreground : Colors.foregroundMuted)
+                                opacity: isHour ? 1.0 : 0.35
                                 x: (parent.width - width) / 2
-                                y: parent.height / 2 - face.height * 0.42
+                                y: Math.round(6 * clockCard.s)
                             }
                         }
+                    }
+
+                    // Akrep
+                    Item {
+                        anchors.fill: parent
+                        rotation: (clockCard.now.getHours() % 12) * 30 + clockCard.now.getMinutes() * 0.5
 
                         Rectangle {
-                            width: Math.round(10 * SettingsState.scaleFactor)
-                            height: Math.round(10 * SettingsState.scaleFactor)
+                            width: Math.max(2, Math.round(5 * clockCard.s))
+                            height: face.height * 0.24
                             radius: width / 2
-                            color: Colors.accent
-                            anchors.centerIn: parent
+                            color: Colors.foreground
+                            x: (parent.width - width) / 2
+                            y: parent.height / 2 - height
                         }
                     }
 
-                    Text {
-                        text: TimeFormat.dateText(clockWindow.now)
-                        color: Colors.foregroundMuted
-                        font.pixelSize: Math.round(12 * SettingsState.scaleFactor)
-                        Layout.alignment: Qt.AlignHCenter
+                    // Yelkovan
+                    Item {
+                        anchors.fill: parent
+                        rotation: clockCard.now.getMinutes() * 6 + clockCard.now.getSeconds() * 0.1
+
+                        Rectangle {
+                            width: Math.max(2, Math.round(3.5 * clockCard.s))
+                            height: face.height * 0.36
+                            radius: width / 2
+                            color: Colors.foreground
+                            x: (parent.width - width) / 2
+                            y: parent.height / 2 - height
+                        }
                     }
+
+                    // Akıcı saniye ibresi
+                    Item {
+                        visible: clockCard.showSecs
+                        anchors.fill: parent
+                        rotation: (clockCard.now.getSeconds() + clockCard.now.getMilliseconds() / 1000.0) * 6
+
+                        Rectangle {
+                            width: Math.max(1, Math.round(2 * clockCard.s))
+                            height: face.height * 0.42 + Math.round(14 * clockCard.s)
+                            radius: 1
+                            color: Colors.accent
+                            x: (parent.width - width) / 2
+                            y: parent.height / 2 - face.height * 0.42
+                        }
+                    }
+
+                    // Merkez pim (katmanlı)
+                    Rectangle {
+                        width: Math.round(10 * clockCard.s)
+                        height: width
+                        radius: width / 2
+                        color: Colors.accent
+                        anchors.centerIn: parent
+                    }
+
+                    Rectangle {
+                        width: Math.round(4 * clockCard.s)
+                        height: width
+                        radius: width / 2
+                        color: Colors.backgroundAlt
+                        anchors.centerIn: parent
+                    }
+                }
+
+                Text {
+                    text: TimeFormat.dateText(clockCard.now)
+                    color: Colors.foregroundMuted
+                    font.pixelSize: Math.round(12 * clockCard.s)
+                    Layout.alignment: Qt.AlignHCenter
                 }
             }
         }
