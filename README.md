@@ -6,6 +6,14 @@ Personal Linux dotfiles featuring a custom-built **Quickshell** desktop shell an
 
 ---
 
+## 🎬 Showcase
+
+[![Quickshell Desktop Showcase](assets/showcase-preview.png)](assets/showcase.mp4)
+
+> 🎥 **[Watch the full showcase video (`assets/showcase.mp4`, 1080p, 89s)](assets/showcase.mp4)** — Upgraded desktop widgets, bar-attached popups, Control Center, Overview, Launcher, dynamic wallpaper theming, card styles (`card` / `glass` / `minimal`), Displays, Power & Sleep, Clipboard, Keybinds, and Power Menu.
+
+---
+
 ## ✨ Features
 
 ### 🔧 Top Bar
@@ -112,6 +120,9 @@ quickshell-config/
 ├── install.sh                  # Automated idempotent setup & health-check script
 ├── settings.json               # Persisted settings
 ├── hyprland-quickshell.desktop # Wayland session desktop entry
+├── assets/                     # Showcase video & README preview image
+│   ├── showcase.mp4            # Full 1080p desktop showcase recording
+│   └── showcase-preview.png    # Poster thumbnail for README
 ├── config/
 │   └── Colors.qml              # Color palette (dynamic theme support)
 ├── hypr/                       # Hyprland configuration & helper scripts

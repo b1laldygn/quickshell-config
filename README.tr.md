@@ -6,6 +6,14 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 
 ---
 
+## 🎬 Tanıtım
+
+[![Quickshell Masaüstü Tanıtımı](assets/showcase-preview.png)](assets/showcase.mp4)
+
+> 🎥 **[Tam tanıtım videosunu izle (`assets/showcase.mp4`, 1080p, 89 sn)](assets/showcase.mp4)** — Geliştirilmiş masaüstü widget'ları, bar'a yapışık açılır paneller, Kontrol Merkezi, Overview, Launcher, dinamik duvar kağıdı teması, kart stilleri (`card` / `glass` / `minimal`), Ekranlar, Güç ve Uyku, Pano, Kısayollar ve Güç Menüsü.
+
+---
+
 ## ✨ Özellikler
 
 ### 🔧 Top Bar
@@ -111,6 +119,9 @@ quickshell-config/
 ├── install.sh                  # Otomatik, idempotent kurulum ve sağlık kontrolü scripti
 ├── settings.json               # Kalıcı ayarlar
 ├── hyprland-quickshell.desktop # Wayland oturum giriş dosyası
+├── assets/                     # Tanıtım videosu ve README önizleme görseli
+│   ├── showcase.mp4            # 1080p masaüstü tanıtım kaydı
+│   └── showcase-preview.png    # README için önizleme karesi
 ├── config/
 │   └── Colors.qml              # Renk paleti (dinamik tema desteği)
 ├── hypr/                       # Hyprland yapılandırması ve yardımcı scriptler
