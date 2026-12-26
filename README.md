@@ -20,6 +20,7 @@ Personal Linux dotfiles featuring a custom-built **Quickshell** desktop shell an
 - **System Tray** — icons for background applications
 - **Clock** — 12/24-hour format, optional seconds display, configurable height & opacity
 - **Quick Toggles** — Audio, Bluetooth, Network, Clipboard, Wallpaper picker
+- **Unified Popup System** — choose between **bar-attached** (`BarPopupSurface` with smooth fillets) or **floating** popups with customizable bar gap, coordinated by `PopupManager` so only one popup stays open at a time
 
 ---
 
@@ -32,15 +33,16 @@ Personal Linux dotfiles featuring a custom-built **Quickshell** desktop shell an
 ---
 
 ### 🖱️ Desktop Widgets
-All widgets scale automatically with the **GUI scale factor**. Corner position is configurable per widget.
+All widgets scale automatically with the **GUI scale factor** and share the same `DeskCard` styling system (`card` / `glass` / `minimal` styles and `20%–100%` opacity). Corner position is configurable per widget, and clicking a card opens its corresponding full panel.
 
 | Widget | Description |
 |---|---|
-| **DeskCard** | Main card container with adjustable opacity |
-| **ClockWidget** | Analog or digital clock, pinned to a desktop corner |
-| **SystemWidget** | Live CPU, RAM, Disk graphs |
-| **MediaWidget** | Now playing: cover art, title, progress bar |
-| **CalendarWidget** | Monthly calendar view |
+| **DeskCard** | Shared card container with 3 styles (`card` / `glass` / `minimal`), adjustable opacity (`20%–100%`), subtle top accent bar, hover feedback, and clickable panel shortcuts |
+| **DesktopWidgets (Weather)** | City, current conditions, daily high/low (`↑/↓`), feels like / humidity / wind, and a 4-slot upcoming hourly forecast strip; click to open the Weather panel |
+| **ClockWidget** | Analog (60-tick dial + smooth sweep second hand) or digital clock built on `DeskCard` |
+| **SystemWidget** | Live CPU & RAM usage bars with `Sparkline` history graphs, CPU temperature badge, Disk usage & uptime; click to open the System Monitor panel |
+| **MediaWidget** | Rounded album cover (`OpacityMask`), player badge, drag-seekable progress bar with elapsed/total time, and hover-reactive circular controls; click to open the Now Playing panel |
+| **CalendarWidget** | Interactive monthly view with previous/next month navigation and "Today" reset shortcut; click to open the full Calendar panel |
 
 ---
 
@@ -90,9 +92,11 @@ Full visual settings UI. All settings are automatically persisted to `settings.j
 
 | Tab | Settings |
 |---|---|
-| **Appearance** | Dynamic theme, accent color, background color, bar height/opacity/elements, GUI scale (70%–160%) |
-| **Desktop** | Enable/disable widgets, corner positions, clock style, wallpaper directory & transitions |
+| **Appearance** | Dynamic theme, accent color, background color, bar height/opacity/elements, popup style (bar-attached / floating) & bar gap, GUI scale (70%–160%) |
+| **Desktop** | Enable/disable widgets, card style (`card` / `glass` / `minimal`) & card opacity (`20%–100%`), corner positions, clock style, wallpaper directory & transitions |
 | **Date & Time** | 12/24 h, seconds, date format, week start day, timezone & NTP |
+| **Displays** | Monitor layout preview, enable/disable, resolution/refresh rate, position, scale, and rotation (`hypr/scripts/manage-monitors.py`) |
+| **Power & Sleep** | `hypridle` status, lock before sleep, auto-lock, DPMS screen-off, and auto-suspend timeouts (`hypr/scripts/manage-idle.py`) |
 | **Overview** | Workspace count, columns, live preview, hide empty |
 | **Notifications** | Timeout, history limit, DND, critical override, sound effects, muted & blocked apps |
 | **Shortcuts** | View and edit Hyprland keybindings |
@@ -119,6 +123,8 @@ quickshell-config/
 │       ├── screenshot.sh       # Full / region / window screenshot helper
 │       ├── toggle-float.sh     # Smart per-app floating window toggle
 │       ├── manage-keybinds.py  # Keybind parser & editor backend
+│       ├── manage-monitors.py  # Monitor layout reader & writer (Lua + .conf)
+│       ├── manage-idle.py      # Hypridle timeout reader & writer
 │       ├── extract-colors.sh   # Wallpaper color extractor (ImageMagick)
 │       ├── make-wallpaper-thumbs.sh # Thumbnail generator
 │       └── hyprlock-status.sh  # Lockscreen status helper
@@ -141,6 +147,7 @@ quickshell-config/
 │   ├── ClipboardState.qml      # Clipboard & pinned items state
 │   ├── KeybindsState.qml       # Keybind list state
 │   ├── ScratchpadState.qml     # Hyprland special workspace tracking
+│   ├── PopupManager.qml        # Single-active-popup coordinator
 │   ├── I18n.qml                # Internationalization (TR/EN)
 │   └── ...                     # Additional UI state singletons
 └── modules/                    # UI modules
@@ -149,7 +156,7 @@ quickshell-config/
     ├── controlcenter/          # Unified Control Center
     ├── media/                  # Now Playing popover
     ├── scratchpad/             # Visual scratchpad drawer
-    ├── deskwidgets/            # Desktop widgets
+    ├── deskwidgets/            # Desktop widgets (DeskCard, Sparkline, Clock, System, Media, Weather, Calendar)
     ├── overview/               # Mission Control view
     ├── notifications/          # Notification popups, center & daemon
     ├── settings/               # Settings panel
@@ -168,6 +175,7 @@ quickshell-config/
     ├── keybinds/               # Keybind viewer
     ├── powermenu/              # Power menu
     └── common/
+        ├── BarPopupSurface.qml # Bar-attached fillet / floating popup surface
         └── PopupFx.qml         # Shared popup animation component
 ```
 

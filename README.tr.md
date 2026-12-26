@@ -20,6 +20,7 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 - **Sistem Tepsisi (SysTray)** — arka planda çalışan uygulamaların simgeleri
 - **Saat** — 12/24 saat formatı, saniye gösterimi, bar yüksekliği ve opaklık ayarlanabilir
 - **Hızlı Geçiş Düğmeleri (QuickToggles)** — Ses, Bluetooth, Ağ, Pano, Duvar Kağıdı seçici
+- **Birleşik Açılır Panel Sistemi** — **bar'a yapışık** (`BarPopupSurface`, yumuşak köşe geçişli) veya **yüzen** stil seçimi, ayarlanabilir bar boşluğu ve `PopupManager` ile tek aktif panel koordinasyonu
 
 ---
 
@@ -32,15 +33,16 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 ---
 
 ### 🖱️ Masaüstü Widgetları
-Tüm widgetlar **GUI ölçek faktörüne** göre otomatik büyür/küçülür. Köşe konumları ayarlanabilir.
+Tüm widgetlar **GUI ölçek faktörüne** göre otomatik büyür/küçülür ve ortak `DeskCard` tasarım sistemini (`card` / `glass` / `minimal` stilleri ve `%20–100` şeffaflık) paylaşır. Köşe konumları ayarlanabilir; kartlara tıklandığında ilgili tam panel açılır.
 
 | Widget | Açıklama |
 |---|---|
-| **DeskCard** | Opaklık ayarlı ana kart kapsayıcısı |
-| **ClockWidget** | Analog veya dijital saat, masaüstü köşesine sabitleme |
-| **SystemWidget** | CPU, RAM, Disk canlı grafikler |
-| **MediaWidget** | Şu an çalan parça; kapak fotoğrafı, ilerleme çubuğu |
-| **CalendarWidget** | Aylık takvim görünümü |
+| **DeskCard** | 3 stilli (`card` / `glass` / `minimal`), şeffaflık ayarlı (`%20–100`), üst vurgu çizgili, hover tepkili ve tıklanabilir ortak kart kapsayıcısı |
+| **DesktopWidgets (Hava Durumu)** | Şehir, güncel durum, günlük en yüksek/düşük (`↑/↓`), hissedilen / nem / rüzgar ve önümüzdeki 4 üç saatlik tahmin şeridi; tıklayınca Hava Durumu paneli açılır |
+| **ClockWidget** | `DeskCard` üzerinde analog (60'lık kadran + akıcı saniye ibresi) veya dijital saat |
+| **SystemWidget** | `Sparkline` geçmiş grafikli canlı CPU & RAM çubukları, CPU sıcaklık rozeti, Disk ve çalışma süresi; tıklayınca Sistem Monitörü paneli açılır |
+| **MediaWidget** | Yuvarlatılmış albüm kapağı (`OpacityMask`), oynatıcı rozeti, geçen/toplam süreli sürüklenebilir ilerleme çubuğu ve hover tepkili dairesel kontroller; tıklayınca Şimdi Çalıyor paneli açılır |
+| **CalendarWidget** | Önceki/sonraki ay gezintili ve "Bugün" dönüş kısayollu etkileşimli aylık takvim; tıklayınca tam Takvim paneli açılır |
 
 ---
 
@@ -89,9 +91,11 @@ Kapsamlı görsel ayar arayüzü. Tüm ayarlar `settings.json` dosyasına otomat
 
 | Sekme | Ayarlar |
 |---|---|
-| **Görünüm** | Dinamik tema, accent rengi, arka plan rengi, bar yüksekliği/opaklığı/elemanları, GUI ölçeği (%70–%160) |
-| **Masaüstü** | Widget aç/kapat, köşe konumları, saat stili, duvar kağıdı dizini ve geçiş efektleri |
+| **Görünüm** | Dinamik tema, accent rengi, arka plan rengi, bar yüksekliği/opaklığı/elemanları, açılır panel stili (bar'a yapışık / yüzen) ve bar boşluğu, GUI ölçeği (%70–%160) |
+| **Masaüstü** | Widget aç/kapat, kart stili (`card` / `glass` / `minimal`) ve kart şeffaflığı (`%20–100`), köşe konumları, saat stili, duvar kağıdı dizini ve geçiş efektleri |
 | **Saat & Tarih** | 12/24 saat, saniye, tarih formatı, haftanın başlangıcı, saat dilimi & NTP |
+| **Ekranlar** | Monitör yerleşim önizlemesi, etkinleştirme/devre dışı bırakma, çözünürlük/yenileme hızı, konum, ölçek ve döndürme (`hypr/scripts/manage-monitors.py`) |
+| **Güç ve Uyku** | `hypridle` durumu, uykudan önce kilit, otomatik kilit, DPMS ekran kapatma ve otomatik uyku süreleri (`hypr/scripts/manage-idle.py`) |
 | **Overview** | Workspace sayısı, sütun sayısı, canlı önizleme, boş gizle |
 | **Bildirimler** | Süre, geçmiş limiti, DND, kritik izni, ses efektleri, sessize alınan & engellenen uygulamalar |
 | **Kısayollar** | Hyprland kısayollarını görüntüleme ve düzenleme |
@@ -118,6 +122,8 @@ quickshell-config/
 │       ├── screenshot.sh       # Tam ekran / alan / pencere ekran görüntüsü
 │       ├── toggle-float.sh     # Uygulama bazlı akıllı float pencere geçişi
 │       ├── manage-keybinds.py  # Kısayol okuma ve düzenleme aracı
+│       ├── manage-monitors.py  # Monitör yerleşimi okuma/yazma aracı (Lua + .conf)
+│       ├── manage-idle.py      # Hypridle süreleri okuma/yazma aracı
 │       ├── extract-colors.sh   # Duvar kağıdından renk çıkarma (ImageMagick)
 │       ├── make-wallpaper-thumbs.sh # Küçük resim üretici
 │       └── hyprlock-status.sh  # Kilit ekranı durum scripti
@@ -140,6 +146,7 @@ quickshell-config/
 │   ├── ClipboardState.qml      # Pano & sabitlenmiş öğeler
 │   ├── KeybindsState.qml       # Keybind listesi state
 │   ├── ScratchpadState.qml     # Hyprland special workspace takibi
+│   ├── PopupManager.qml        # Tek aktif açılır panel koordinatörü
 │   ├── I18n.qml                # Çoklu dil (TR/EN)
 │   └── ...                     # Diğer UI state singleton'ları
 └── modules/                    # UI modülleri
@@ -148,7 +155,7 @@ quickshell-config/
     ├── controlcenter/          # Birleşik Kontrol Merkezi
     ├── media/                  # Şimdi Çalıyor kartı
     ├── scratchpad/             # Görsel scratchpad çekmecesi
-    ├── deskwidgets/            # Masaüstü widgetları
+    ├── deskwidgets/            # Masaüstü widgetları (DeskCard, Sparkline, Clock, System, Media, Weather, Calendar)
     ├── overview/               # Mission Control görünümü
     ├── notifications/          # Bildirim popup, merkez & daemon
     ├── settings/               # Ayarlar paneli
@@ -167,6 +174,7 @@ quickshell-config/
     ├── keybinds/               # Keybind görüntüleyici
     ├── powermenu/              # Güç menüsü
     └── common/
+        ├── BarPopupSurface.qml # Bar'a yapışık / yüzen popup yüzeyi
         └── PopupFx.qml         # Paylaşımlı popup animasyonu
 ```
 

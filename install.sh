@@ -408,8 +408,9 @@ deploy_configs() {
 setup_environment() {
     section "İzinler, Dizinler ve Servisler"
 
-    # Varsayılan duvar kağıdı, cache ve foot dizinleri
+    # Varsayılan duvar kağıdı, ekran görüntüsü, cache ve foot dizinleri
     mkdir -p "$HOME/Pictures/wallpaper"
+    mkdir -p "$HOME/Pictures/Screenshots"
     mkdir -p "$HOME/.cache/quickshell/wallpaper-thumbs"
     mkdir -p "$HOME/.config/foot"
 
@@ -660,6 +661,35 @@ PY
         fi
     fi
 
+    # Python yardımcı script sözdizimi kontrolü (__pycache__ oluşturmadan)
+    local py_root="$HYPR_TARGET/scripts"
+    if [[ ! -d "$py_root" && -n "$HYPR_SRC" && -d "$HYPR_SRC/scripts" ]]; then
+        py_root="$HYPR_SRC/scripts"
+    fi
+    if command -v python3 &>/dev/null && [[ -d "$py_root" ]]; then
+        local py_bad=0
+        local py_checked=0
+        local pyfile
+        for pyname in manage-keybinds.py manage-monitors.py manage-idle.py; do
+            pyfile="$py_root/$pyname"
+            if [[ -f "$pyfile" ]]; then
+                py_checked=$((py_checked + 1))
+                if ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$pyfile" 2>/dev/null; then
+                    err "Python sözdizimi hatası: $pyfile"
+                    py_bad=$((py_bad + 1))
+                fi
+            fi
+        done
+        if [[ $py_checked -gt 0 ]]; then
+            if [[ $py_bad -eq 0 ]]; then
+                ok "Tüm Python yardımcı scriptleri ($py_checked) sözdizimi kontrolünden geçti."
+            else
+                err "$py_bad Python scriptinde sözdizimi sorunu tespit edildi!"
+                return 1
+            fi
+        fi
+    fi
+
     # Hyprland & Quickshell giriş dosyası kontrolü
     if [[ -f "$QS_TARGET/shell.qml" ]]; then
         ok "Quickshell giriş dosyası mevcut ($QS_TARGET/shell.qml)."
@@ -667,10 +697,22 @@ PY
         warn "shell.qml hedefte bulunamadı ($QS_TARGET/shell.qml)."
     fi
 
+    if [[ -f "$HYPR_TARGET/hyprland-quickshell.lua" ]]; then
+        ok "Hyprland Lua yapılandırması mevcut ($HYPR_TARGET/hyprland-quickshell.lua)."
+    else
+        warn "hyprland-quickshell.lua bulunamadı ($HYPR_TARGET/hyprland-quickshell.lua)."
+    fi
+
     if [[ -f "$HYPR_TARGET/hyprland-quickshell.conf" ]]; then
         ok "Hyprland Quickshell yapılandırması mevcut ($HYPR_TARGET/hyprland-quickshell.conf)."
     else
         warn "hyprland-quickshell.conf bulunamadı ($HYPR_TARGET/hyprland-quickshell.conf)."
+    fi
+
+    if [[ -f "$HYPR_TARGET/hypridle.conf" ]]; then
+        ok "Hypridle yapılandırması mevcut ($HYPR_TARGET/hypridle.conf)."
+    else
+        warn "hypridle.conf bulunamadı ($HYPR_TARGET/hypridle.conf)."
     fi
 }
 
