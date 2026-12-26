@@ -12,6 +12,9 @@ QtObject {
     property real memUsedGb: 0
     property real memTotalGb: 0
     property real swapUsage: 0
+    property real cpuTempC: -1       // °C, sensör yoksa -1
+    property var cpuHistory: []      // son 24 örnek (0.0 - 1.0)
+    property var memHistory: []      // son 24 örnek (0.0 - 1.0)
     property string loadAvg: "-"
 
     // --- Ağır metrikler (sadece panel açıkken) ---
@@ -32,13 +35,15 @@ QtObject {
         command: ["sh", "-c",
             "awk '/^cpu /{t=0; for(i=2;i<=NF;i++) t+=$i; print \"CPU\", t, $5+$6; exit}' /proc/stat; " +
             "awk '/^MemTotal:|^MemAvailable:|^SwapTotal:|^SwapFree:/{print $1, $2}' /proc/meminfo; " +
-            "awk '{print \"LOAD\", $1, $2, $3}' /proc/loadavg"
+            "awk '{print \"LOAD\", $1, $2, $3}' /proc/loadavg; " +
+            "t=\"\"; for d in /sys/class/thermal/thermal_zone*; do [ -r \"$d/type\" ] && [ -r \"$d/temp\" ] || continue; ty=$(cat \"$d/type\"); case \"$ty\" in x86_pkg_temp|TCPU|k10temp|acpitz) v=$(cat \"$d/temp\"); [ \"${v:-0}\" -gt 0 ] && { t=$v; break; };; esac; done; if [ -z \"$t\" ]; then for d in /sys/class/hwmon/hwmon*; do [ -r \"$d/name\" ] && [ -r \"$d/temp1_input\" ] || continue; n=$(cat \"$d/name\"); case \"$n\" in coretemp|k10temp) v=$(cat \"$d/temp1_input\"); [ \"${v:-0}\" -gt 0 ] && { t=$v; break; };; esac; done; fi; [ -n \"$t\" ] && echo \"TEMP $t\""
         ]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.trim().split("\n")
                 let memTotal = 0, memAvail = 0, swapTotal = 0, swapFree = 0
+                let cpuSampled = false
 
                 for (const line of lines) {
                     const parts = line.trim().split(/\s+/)
@@ -50,6 +55,7 @@ QtObject {
                             const dIdle = idle - root.prevIdle
                             if (dTotal > 0) {
                                 root.cpuUsage = Math.max(0, Math.min(1, (dTotal - dIdle) / dTotal))
+                                cpuSampled = true
                             }
                         }
                         root.prevTotal = total
@@ -64,13 +70,23 @@ QtObject {
                         swapFree = parseFloat(parts[1])
                     } else if (parts[0] === "LOAD") {
                         root.loadAvg = parts[1] + "  " + parts[2] + "  " + parts[3]
+                    } else if (parts[0] === "TEMP") {
+                        const raw = parseFloat(parts[1])
+                        if (isFinite(raw) && raw > 0) {
+                            root.cpuTempC = raw > 200 ? Math.round(raw / 1000) : Math.round(raw)
+                        }
                     }
+                }
+
+                if (cpuSampled) {
+                    root.cpuHistory = root.cpuHistory.concat([root.cpuUsage]).slice(-24)
                 }
 
                 if (memTotal > 0) {
                     root.memUsage = (memTotal - memAvail) / memTotal
                     root.memUsedGb = (memTotal - memAvail) / 1048576
                     root.memTotalGb = memTotal / 1048576
+                    root.memHistory = root.memHistory.concat([root.memUsage]).slice(-24)
                 }
                 if (swapTotal > 0) {
                     root.swapUsage = (swapTotal - swapFree) / swapTotal

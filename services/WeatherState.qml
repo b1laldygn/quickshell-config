@@ -14,6 +14,10 @@ QtObject {
     property int humidity: 0
     property real windKmh: 0
     property string cityName: ""
+    property real minTempC: 0
+    property real maxTempC: 0
+    property bool hasForecast: false
+    property var hourlyForecast: []
     property bool _pendingRefresh: false
 
     function mapIcon(code) {
@@ -49,6 +53,56 @@ QtObject {
                     root.windKmh = parseFloat(current.windspeedKmph)
                     root.icon = root.mapIcon(current.weatherCode)
                     root.cityName = data.nearest_area?.[0]?.areaName?.[0]?.value || ""
+
+                    if (Array.isArray(data.weather) && data.weather.length > 0) {
+                        const today = data.weather[0]
+                        const minT = parseFloat(today?.mintempC)
+                        const maxT = parseFloat(today?.maxtempC)
+                        if (!isNaN(minT) && !isNaN(maxT)) {
+                            root.minTempC = minT
+                            root.maxTempC = maxT
+                            root.hasForecast = true
+                        } else {
+                            root.hasForecast = false
+                        }
+
+                        const currentHour = new Date().getHours()
+                        const slots = []
+                        if (Array.isArray(today?.hourly)) {
+                            for (let i = 0; i < today.hourly.length && slots.length < 4; i++) {
+                                const h = today.hourly[i]
+                                const hh = Math.floor((parseInt(h?.time || "0", 10) || 0) / 100)
+                                const t = parseFloat(h?.tempC)
+                                if (hh >= currentHour && !isNaN(t)) {
+                                    slots.push({
+                                        timeLabel: String(hh).padStart(2, "0") + ":00",
+                                        tempC: t,
+                                        icon: root.mapIcon(h?.weatherCode)
+                                    })
+                                }
+                            }
+                        }
+                        if (slots.length < 4 && data.weather.length > 1 && Array.isArray(data.weather[1]?.hourly)) {
+                            const tomorrowHourly = data.weather[1].hourly
+                            for (let i = 0; i < tomorrowHourly.length && slots.length < 4; i++) {
+                                const h = tomorrowHourly[i]
+                                const hh = Math.floor((parseInt(h?.time || "0", 10) || 0) / 100)
+                                const t = parseFloat(h?.tempC)
+                                if (!isNaN(t)) {
+                                    slots.push({
+                                        timeLabel: String(hh).padStart(2, "0") + ":00",
+                                        tempC: t,
+                                        icon: root.mapIcon(h?.weatherCode)
+                                    })
+                                }
+                            }
+                        }
+                        root.hourlyForecast = slots
+                    } else {
+                        root.hasForecast = false
+                        root.hourlyForecast = []
+                    }
+
                     root.loaded = true
                 } catch (e) {
                     // Ağ hatası ya da parse sorunu — sessizce eski veriyi koru
