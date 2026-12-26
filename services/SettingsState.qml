@@ -43,6 +43,8 @@ QtObject {
     // ---- Masaüstü widget'ları ----
     property bool showDesktopWidgets: true
     property string desktopWidgetCorner: "top-right"
+    property int desktopWidgetOpacity: 82
+    property string desktopWidgetStyle: "card"
     property bool showClockWidget: true
     property string clockStyle: "digital"
     property string clockWidgetCorner: "bottom-right"
@@ -92,6 +94,7 @@ QtObject {
         "volumePollInterval", "brightnessPollInterval", "weatherRefreshMinutes", "weatherLocation",
         "wallpaperTransition", "wallpaperTransitionDuration", "wallpaperDir",
         "showDesktopWidgets", "desktopWidgetCorner",
+        "desktopWidgetOpacity", "desktopWidgetStyle",
         "showClockWidget", "clockStyle", "clockWidgetCorner",
         "showSystemWidget", "systemWidgetCorner",
         "showMediaWidget", "mediaWidgetCorner",

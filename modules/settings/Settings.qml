@@ -453,6 +453,11 @@ Scope {
                 { label: I18n.t("mediaWidget"), showKey: "showMediaWidget", cornerKey: "mediaWidgetCorner", hasStyle: false },
                 { label: I18n.t("calendarWidget"), showKey: "showCalendarWidget", cornerKey: "calendarWidgetCorner", hasStyle: false }
             ]
+            property var deskWidgetStyleOptions: [
+                { label: I18n.t("styleCard"), key: "card" },
+                { label: I18n.t("styleGlass"), key: "glass" },
+                { label: I18n.t("styleMinimal"), key: "minimal" }
+            ]
             property var pollStepperDefs: [
                 { label: I18n.t("volumePollLabel"), key: "volumePollInterval", min: 20, max: 500, step: 10 },
                 { label: I18n.t("brightnessPollLabel"), key: "brightnessPollInterval", min: 20, max: 500, step: 10 },
@@ -1250,6 +1255,28 @@ Scope {
                                     spacing: 16
 
                                     SectionTitle { text: I18n.t("desktopWidgets") }
+
+                                    SubLabel { text: I18n.t("deskWidgetStyle") }
+
+                                    ChoiceRow {
+                                        options: settingsWindow.deskWidgetStyleOptions
+                                        current: SettingsState.desktopWidgetStyle
+                                        onChosen: (key) => {
+                                            SettingsState.desktopWidgetStyle = key
+                                            SettingsState.save()
+                                        }
+                                    }
+
+                                    StepperRow {
+                                        label: I18n.t("deskWidgetOpacity")
+                                        settingKey: "desktopWidgetOpacity"
+                                        minValue: 20
+                                        maxValue: 100
+                                        stepValue: 5
+                                        unit: "%"
+                                    }
+
+                                    Divider {}
 
                                     Repeater {
                                         model: settingsWindow.deskWidgetDefs

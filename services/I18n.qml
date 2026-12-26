@@ -279,7 +279,16 @@ QtObject {
             idleMinutesShort: "dk",
             idleSecondsShort: "sn",
             idleNever: "Kapalı",
-            powerSaved: "Güç ve uyku ayarları kaydedildi, hypridle yenilendi"
+            powerSaved: "Güç ve uyku ayarları kaydedildi, hypridle yenilendi",
+            deskWidgetAppearance: "Kart Görünümü",
+            deskWidgetStyle: "Kart Stili",
+            styleCard: "Kart",
+            styleGlass: "Cam",
+            styleMinimal: "Minimal",
+            deskWidgetOpacity: "Kart Şeffaflığı (%)",
+            backToToday: "Bugün",
+            highShort: "Y",
+            lowShort: "D"
         },
         en: {
             settings: "Settings",
@@ -554,7 +563,16 @@ QtObject {
             idleMinutesShort: "m",
             idleSecondsShort: "s",
             idleNever: "Off",
-            powerSaved: "Power & sleep settings saved and hypridle reloaded"
+            powerSaved: "Power & sleep settings saved and hypridle reloaded",
+            deskWidgetAppearance: "Card Appearance",
+            deskWidgetStyle: "Card Style",
+            styleCard: "Card",
+            styleGlass: "Glass",
+            styleMinimal: "Minimal",
+            deskWidgetOpacity: "Card Opacity (%)",
+            backToToday: "Today",
+            highShort: "H",
+            lowShort: "L"
         }
     })
 
