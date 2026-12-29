@@ -87,10 +87,27 @@ def format_combo_expr(combo: str, main_mod: str) -> str:
 
 
 def extract_exec_cmd(action_expr: str):
-    m = re.match(r'^hl\.dsp\.exec_cmd\(\s*"((?:[^"\\]|\\.)*)"\s*\)$', action_expr.strip())
+    expr = action_expr.strip()
+    m = re.match(r'^hl\.dsp\.exec_cmd\(\s*"((?:[^"\\]|\\.)*)"\s*\)$', expr)
     if m:
         return m.group(1).replace('\\"', '"').replace("\\\\", "\\")
+    m = re.match(r'^hl\.dsp\.exec_cmd\(\s*homeDir\s*\.\.\s*"((?:[^"\\]|\\.)*)"\s*\)$', expr)
+    if m:
+        suffix = m.group(1).replace('\\"', '"').replace("\\\\", "\\")
+        return "~" + suffix
     return None
+
+
+def format_exec_cmd(cmd: str) -> str:
+    home = os.path.expanduser("~")
+    if cmd.startswith("~/"):
+        suffix = cmd[1:].replace("\\", "\\\\").replace('"', '\\"')
+        return f'hl.dsp.exec_cmd(homeDir .. "{suffix}")'
+    if home and cmd.startswith(home + "/"):
+        suffix = cmd[len(home):].replace("\\", "\\\\").replace('"', '\\"')
+        return f'hl.dsp.exec_cmd(homeDir .. "{suffix}")'
+    esc_cmd = cmd.replace("\\", "\\\\").replace('"', '\\"')
+    return f'hl.dsp.exec_cmd("{esc_cmd}")'
 
 
 def extract_description(opts_expr: str) -> str:
@@ -176,6 +193,9 @@ def write_lines_and_reload(lines):
 
 
 def cmd_list():
+    if not os.path.exists(LUA_PATH):
+        print("[]")
+        return
     lines = read_lines()
     main_mod = detect_main_mod(lines)
     items = []
@@ -211,8 +231,7 @@ def cmd_update(line_num_str: str, new_combo: str, new_exec_cmd: str = None):
 
     args[0] = format_combo_expr(new_combo, main_mod)
     if new_exec_cmd is not None and extract_exec_cmd(args[1]) is not None:
-        esc_cmd = new_exec_cmd.replace("\\", "\\\\").replace('"', '\\"')
-        args[1] = f'hl.dsp.exec_cmd("{esc_cmd}")'
+        args[1] = format_exec_cmd(new_exec_cmd)
 
     lines[line_num - 1] = f"hl.bind({', '.join(args)})\n"
     write_lines_and_reload(lines)
@@ -223,8 +242,7 @@ def cmd_add(combo: str, exec_cmd: str, desc: str = ""):
     lines = read_lines()
     main_mod = detect_main_mod(lines)
     combo_expr = format_combo_expr(combo, main_mod)
-    esc_cmd = exec_cmd.replace("\\", "\\\\").replace('"', '\\"')
-    action_expr = f'hl.dsp.exec_cmd("{esc_cmd}")'
+    action_expr = format_exec_cmd(exec_cmd)
 
     if desc.strip():
         esc_desc = desc.strip().replace("\\", "\\\\").replace('"', '\\"')

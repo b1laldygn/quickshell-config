@@ -157,6 +157,7 @@ hl.animation({ leaf = "layersOut",           enabled = true, speed = 2,  bezier 
 ---------------------
 
 local mainMod = "SUPER"
+local homeDir = os.getenv("HOME") or "/home/bilal"
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("foot"))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
@@ -165,7 +166,6 @@ hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("thunar"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + A",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call overview toggle"))
 hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("quickshell -c myconfig ipc call lock lock"), { description = "Lock Screen" })
-local homeDir = os.getenv("HOME") or "/home/bilal"
 hl.bind(mainMod .. " + S",           hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh full"),   { description = "Screenshot (Full)" })
 hl.bind(mainMod .. " + SHIFT + S",   hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh region"), { description = "Screenshot (Region)" })
 hl.bind(mainMod .. " + CTRL + S",    hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/screenshot.sh window"), { description = "Screenshot (Window)" })
@@ -186,7 +186,7 @@ end
 hl.bind(mainMod .. " + F",             hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ workspace = "e+1" }))
 hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ workspace = "e-1" }))
-hl.bind(mainMod .. " + space",         hl.dsp.exec_cmd("/home/bilal/.config/hypr/scripts/toggle-float.sh"), { description = "Toggle Floating" })
+hl.bind(mainMod .. " + space",         hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/toggle-float.sh"), { description = "Toggle Floating" })
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })

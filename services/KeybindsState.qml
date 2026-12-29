@@ -62,7 +62,7 @@ QtObject {
         const a = (args || "").trim()
 
         if (dispatcher === "exec") {
-            const ipc = a.match(/qs\s+ipc\s+call\s+(\S+)\s+(\S+)/)
+            const ipc = a.match(/(?:qs|quickshell)(?:\s+-c\s+\S+)?\s+ipc\s+call\s+(\S+)\s+(\S+)/)
             if (ipc) return ipc[1].charAt(0).toUpperCase() + ipc[1].slice(1) + ": " + ipc[2]
             return a.split("/").pop() || a
         }
@@ -199,6 +199,80 @@ QtObject {
         }
     }
 
+    function parseLuaFallback(luaText) {
+        const lines = luaText.split("\n")
+        const out = []
+        const seen = {}
+        let mainMod = "SUPER"
+        const luaDispMap = {
+            "window.close": "killactive",
+            "window.fullscreen": "fullscreen",
+            "window.drag": "movewindow",
+            "window.resize": "resizewindow",
+            "window.move": "movewindow",
+            "focus": "workspace"
+        }
+        for (const rawLine of lines) {
+            const mm = rawLine.match(/^\s*local\s+mainMod\s*=\s*"([^"]+)"/)
+            if (mm) { mainMod = mm[1]; continue }
+            if (!rawLine.startsWith("hl.bind(")) continue
+            const line = rawLine.trim()
+            if (!line.endsWith(")")) continue
+            const inner = line.slice(8, -1)
+            const comboMatch = inner.match(/^([^,]+),/)
+            if (!comboMatch) continue
+            const comboExpr = comboMatch[1].trim()
+            const rest = inner.slice(comboMatch[0].length).trim()
+
+            const combo = comboExpr
+                .split("..")
+                .map(p => {
+                    const t = p.trim()
+                    if (t === "mainMod") return mainMod
+                    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'")))
+                        return t.slice(1, -1)
+                    return t
+                })
+                .join("")
+                .trim()
+            const tokens = combo.split("+").map(t => t.trim()).filter(Boolean)
+            if (tokens.length === 0) continue
+            const rawKey = tokens[tokens.length - 1]
+            const mods = tokens.slice(0, -1).join(" ")
+
+            let dispatcher = ""
+            let args = ""
+            const execM = rest.match(/^hl\.dsp\.exec_cmd\(\s*(homeDir\s*\.\.\s*)?"((?:[^"\\]|\\.)*)"\s*\)/)
+            if (execM) {
+                dispatcher = "exec"
+                args = execM[1] ? ("~" + execM[2]) : execM[2]
+            } else {
+                const dspM = rest.match(/^hl\.dsp\.([a-zA-Z0-9_.]+)\(([^)]*)\)/)
+                if (!dspM) continue
+                dispatcher = luaDispMap[dspM[1]] || dspM[1]
+                args = dspM[2].trim()
+            }
+            const descM = rest.match(/description\s*=\s*"((?:[^"\\]|\\.)*)"/)
+            const desc = descM ? descM[1] : ""
+
+            const dedupKey = mods + "|" + rawKey + "|" + dispatcher + "|" + args
+            if (seen[dedupKey]) continue
+            seen[dedupKey] = true
+
+            out.push({
+                mods: mods,
+                key: formatKey(rawKey),
+                rawKey: rawKey,
+                dispatcher: dispatcher,
+                args: args,
+                label: formatLabel(dispatcher, args, desc),
+                command: dispatcher === "exec" ? args : (dispatcher + (args ? " " + args : "")),
+                category: categorize(dispatcher, args)
+            })
+        }
+        return compactNumericWorkspaces(out)
+    }
+
     function parseConfFallback(confText) {
         const lines = confText.split("\n")
         const out = []
@@ -248,15 +322,19 @@ QtObject {
     property Process readProc: Process {
         command: [
             "sh", "-c",
-            "hyprctl binds -j 2>/dev/null || true; echo '___FALLBACK_SPLIT___'; cat ~/.config/hypr/hyprland-quickshell.conf ~/.config/hypr/hyprland/keybinds.conf ~/.config/hypr/hyprland.conf 2>/dev/null || true"
+            "hyprctl binds -j 2>/dev/null || true; echo '___FALLBACK_SPLIT___'; cat ~/.config/hypr/hyprland-quickshell.lua 2>/dev/null || true; echo '___FALLBACK_SPLIT___'; cat ~/.config/hypr/hyprland-quickshell.conf ~/.config/hypr/hyprland/keybinds.conf ~/.config/hypr/hyprland.conf 2>/dev/null || true"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const chunks = this.text.split("___FALLBACK_SPLIT___")
                 const jsonPart = (chunks[0] || "").trim()
-                const confPart = (chunks[1] || "").trim()
+                const luaPart = (chunks[1] || "").trim()
+                const confPart = (chunks[2] || "").trim()
 
                 let parsed = jsonPart.startsWith("[") ? root.parseJsonBinds(jsonPart) : null
+                if (!parsed || parsed.length === 0) {
+                    parsed = luaPart ? root.parseLuaFallback(luaPart) : null
+                }
                 if (!parsed || parsed.length === 0) {
                     parsed = root.parseConfFallback(confPart)
                 }

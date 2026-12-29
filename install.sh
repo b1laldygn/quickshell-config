@@ -426,20 +426,27 @@ EOF
 
     # Hyprland & Quickshell script çalıştırma izinleri (.sh ve .py)
     if [[ -d "$HYPR_TARGET/scripts" ]]; then
-        find "$HYPR_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+        find -L "$HYPR_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
         ok "Hyprland script izinleri ayarlandı."
     fi
     if [[ -d "$QS_TARGET/scripts" ]]; then
-        find "$QS_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+        find -L "$QS_TARGET/scripts" -maxdepth 1 -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
         ok "Quickshell script izinleri ayarlandı."
     fi
 
     # .desktop girişi — Ekran Yöneticisi (SDDM, GDM, LightDM)
     local desktop_name="hyprland-quickshell.desktop"
+    local hypr_exec
+    if command -v start-hyprland &>/dev/null; then
+        hypr_exec="$(command -v start-hyprland) -- --config $HYPR_TARGET/hyprland-quickshell.lua"
+    else
+        hypr_exec="Hyprland -c $HYPR_TARGET/hyprland-quickshell.lua"
+    fi
+
     local desktop_content="[Desktop Entry]
 Name=Hyprland (Quickshell)
-Comment=Hyprland Wayland Compositor with Quickshell and custom config
-Exec=Hyprland -c $HYPR_TARGET/hyprland-quickshell.conf
+Comment=Hyprland Wayland Compositor with Quickshell (Lua config)
+Exec=$hypr_exec
 Type=Application
 DesktopNames=Hyprland
 Keywords=tiling;wayland;hyprland;quickshell;"
@@ -452,6 +459,7 @@ Keywords=tiling;wayland;hyprland;quickshell;"
     ok ".desktop oluşturuldu (kullanıcı): $user_sessions_dir/$desktop_name"
 
     if confirm "Sistem geneli .desktop kurulsun mu? (sudo gerektirir — SDDM/GDM/LightDM için)"; then
+        sudo mkdir -p "$system_sessions_dir"
         printf '%s\n' "$desktop_content" | sudo tee "$system_sessions_dir/$desktop_name" > /dev/null
         ok ".desktop oluşturuldu (sistem): $system_sessions_dir/$desktop_name"
     else
