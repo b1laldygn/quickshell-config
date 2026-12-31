@@ -86,9 +86,9 @@ QtObject {
         })
 
         const accentHsl = root.rgbToHsl(root.hexToRgb(accent))
-        const sat = Math.max(40, Math.min(70, accentHsl.s))
-        const dimLight = 45
-        const brightLight = 65
+        const sat = Math.max(55, Math.min(78, accentHsl.s))
+        const regLight = 70
+        const brightLight = 80
 
         const accent2 = root.hslToHex((accentHsl.h + 35) % 360, Math.max(45, Math.min(85, accentHsl.s)), Math.max(50, Math.min(70, accentHsl.l)))
         root.pendingHyprBorders = {
@@ -110,22 +110,24 @@ QtObject {
 
         root.writeFootTheme({
             background: background,
-            foreground: root.mix(foreground, "#ffffff", 0.1),
-            color0: root.mix(background, "#000000", 0.4),
-            color1: root.hslToHex(0, sat, dimLight),
-            color2: root.hslToHex(120, sat, dimLight),
-            color3: root.hslToHex(60, sat, dimLight),
-            color4: root.hslToHex(240, sat, dimLight),
-            color5: root.hslToHex(300, sat, dimLight),
-            color6: root.hslToHex(180, sat, dimLight),
+            foreground: root.mix(foreground, "#ffffff", 0.15),
+            accent: accent,
+            selectionBg: root.mix(background, accent, 0.35),
+            color0: root.mix(background, "#ffffff", 0.12),
+            color1: root.hslToHex(350, sat, regLight),
+            color2: root.hslToHex(138, sat, regLight),
+            color3: root.hslToHex(40, sat, regLight),
+            color4: root.hslToHex(212, sat, regLight),
+            color5: root.hslToHex(278, sat, regLight),
+            color6: root.hslToHex(176, sat, regLight),
             color7: root.mix(foreground, "#ffffff", 0.15),
-            color8: root.mix(background, "#ffffff", 0.25),
-            color9: root.hslToHex(0, sat, brightLight),
-            color10: root.hslToHex(120, sat, brightLight),
-            color11: root.hslToHex(60, sat, brightLight),
-            color12: root.hslToHex(240, sat, brightLight),
-            color13: root.hslToHex(300, sat, brightLight),
-            color14: root.hslToHex(180, sat, brightLight),
+            color8: root.mix(background, "#ffffff", 0.32),
+            color9: root.hslToHex(350, sat, brightLight),
+            color10: root.hslToHex(138, sat, brightLight),
+            color11: root.hslToHex(40, sat, brightLight),
+            color12: root.hslToHex(212, sat, brightLight),
+            color13: root.hslToHex(278, sat, brightLight),
+            color14: root.hslToHex(176, sat, brightLight),
             color15: root.mix(foreground, "#ffffff", 0.7)
         })
     }
@@ -194,9 +196,12 @@ QtObject {
         const strip = (hex) => hex.replace("#", "")
 
         const iniContent =
-            "[colors]\n" +
+            "[colors-dark]\n" +
             "background=" + strip(c.background) + "\n" +
             "foreground=" + strip(c.foreground) + "\n" +
+            (c.accent ? "cursor=" + strip(c.background) + " " + strip(c.accent) + "\n" : "") +
+            (c.selectionBg ? "selection-foreground=" + strip(c.color15) + "\nselection-background=" + strip(c.selectionBg) + "\n" : "") +
+            (c.accent ? "urls=" + strip(c.accent) + "\n" : "") +
             "regular0=" + strip(c.color0) + "\n" +
             "regular1=" + strip(c.color1) + "\n" +
             "regular2=" + strip(c.color2) + "\n" +

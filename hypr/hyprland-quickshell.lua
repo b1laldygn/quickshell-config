@@ -32,8 +32,8 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_THEME", "Bibata-Original-Ice")
 hl.env("HYPRCURSOR_SIZE", "24")
 
-hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
-hl.env("GTK_THEME", "Adwaita-dark")
+hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
+hl.env("GTK_THEME", "Adwaita:dark")
 
 
 -------------------
@@ -55,16 +55,18 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sh -c 'if command -v swww-daemon >/dev/null 2>&1; then exec swww-daemon --quiet; elif command -v awww-daemon >/dev/null 2>&1; then exec awww-daemon --quiet; fi'")
 
     -- Systemd ve D-Bus ortam değişkenlerini aktar
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP GTK_THEME QT_QPA_PLATFORMTHEME")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP GTK_THEME QT_QPA_PLATFORMTHEME")
 
     -- PipeWire ve WirePlumber servislerini Hyprland ile başlat
     hl.exec_cmd("systemctl --user restart pipewire pipewire-pulse wireplumber")
 end)
 
 -- exec karşılıkları (her yapılandırma yüklenmesinde/yenilenmesinde çalışır)
-hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "Adwaita-dark"')
+hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "Adwaita"')
 hl.exec_cmd('gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"')
+hl.exec_cmd('gsettings set org.gnome.desktop.interface icon-theme "Adwaita"')
+hl.exec_cmd('gsettings set org.gnome.desktop.interface cursor-theme "Bibata-Original-Ice"')
 
 
 -----------------------
