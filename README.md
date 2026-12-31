@@ -37,6 +37,7 @@ Personal Linux dotfiles featuring a custom-built **Quickshell** desktop shell an
 - **Startup Lock Toggle** — enable or disable asking for a password on session startup from **Settings → General → Security & Startup** (`lockOnStart`)
 - **Hypridle Integration** — automatic lock at 5 min, display off (`DPMS off`, compatible with Hyprland 0.57+ Lua `hl.dsp.dpms`) at 5.5 min, and system suspend at 15 min
 - **Optional TTY1 Autologin** — `scripts/setup-tty-autologin.sh` (or `./install.sh --tty-autologin`) replaces SDDM with TTY1 autologin + immediate lock screen on boot
+- **Custom Qt6 SDDM Login Theme (`quickshell-glass`)** — Glassmorphic login screen with clock/date, session picker, keyboard layout switcher, and Caps Lock warning (`./install.sh --sddm-theme` or `./scripts/install-sddm-theme.sh`)
 
 ---
 
@@ -139,7 +140,14 @@ quickshell-config/
 │       ├── extract-colors.sh   # Wallpaper color extractor (ImageMagick)
 │       ├── make-wallpaper-thumbs.sh # Thumbnail generator
 │       └── hyprlock-status.sh  # Lockscreen status helper
+├── sddm/
+│   └── quickshell-glass/       # Custom Qt6 glassmorphic SDDM login theme
+│       ├── Main.qml            # Theme UI
+│       ├── theme.conf          # Colors, wallpaper, locale & blur settings
+│       ├── metadata.desktop    # Theme metadata (QtVersion=6)
+│       └── backgrounds/        # Default wallpaper asset
 ├── scripts/
+│   ├── install-sddm-theme.sh   # SDDM theme installer, preview & revert helper
 │   └── setup-tty-autologin.sh  # Optional SDDM -> TTY1 autologin setup
 ├── services/                   # Singleton services & state management
 │   ├── SettingsState.qml       # All settings, GUI scale, persistence
@@ -225,8 +233,11 @@ cd ~/.config/quickshell/myconfig
 # Useful flags:
 ./install.sh -y                              # Auto-confirm package/desktop/font prompts
 ./install.sh --copy                          # Copy files instead of symlinking
+./install.sh --sddm-theme                    # Install the custom 'quickshell-glass' SDDM theme
+./install.sh --skip-sddm                     # Skip SDDM theme installation
 ./install.sh --tty-autologin                 # Replace SDDM with TTY1 autologin + lock screen
 ./install.sh --check-only --skip-packages    # Verify dependencies & QML syntax only
+./scripts/install-sddm-theme.sh --preview    # Preview the SDDM theme without sudo
 
 # 3. Launch or reload Quickshell
 quickshell -c myconfig

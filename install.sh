@@ -27,6 +27,9 @@ MODE="symlink"          # symlink | copy | check-only
 SKIP_PACKAGES=false
 ASSUME_YES=false
 TTY_AUTOLOGIN=false
+TTY_AUTOLOGIN_APPLIED=false
+INSTALL_SDDM_THEME=false
+SKIP_SDDM=false
 
 usage() {
     cat <<EOF
@@ -37,6 +40,8 @@ Seçenekler:
   --copy            Config dosyalarını kopyala
   --check-only      Dosya değişikliği yapmadan sadece bağımlılık & sağlık kontrolü yap
   --skip-packages   Sistem paket kurulumunu atla
+  --sddm-theme      Özel 'quickshell-glass' SDDM giriş temasını kur (onay sormadan)
+  --skip-sddm       SDDM tema kurulumunu atla
   --tty-autologin   SDDM yerine tty1 otomatik giriş + kilit ekranlı açılışı kur
   -y, --yes         Onay sorularını otomatik evet olarak yanıtla (tty-autologin hariç)
   -h, --help        Bu yardımı göster
@@ -49,6 +54,8 @@ while [[ $# -gt 0 ]]; do
         --copy)          MODE="copy"; shift ;;
         --check-only)    MODE="check-only"; shift ;;
         --skip-packages) SKIP_PACKAGES=true; shift ;;
+        --sddm-theme)    INSTALL_SDDM_THEME=true; shift ;;
+        --skip-sddm)     SKIP_SDDM=true; shift ;;
         --tty-autologin) TTY_AUTOLOGIN=true; shift ;;
         -y|--yes)        ASSUME_YES=true; shift ;;
         -h|--help)       usage; exit 0 ;;
@@ -81,6 +88,12 @@ else
     err "Quickshell kaynak dizini (shell.qml) bulunamadı: $SCRIPT_DIR"
     exit 1
 fi
+
+SDDM_THEME_NAME="quickshell-glass"
+SDDM_THEME_SRC="$QS_SRC/sddm/$SDDM_THEME_NAME"
+SDDM_INSTALLER="$QS_SRC/scripts/install-sddm-theme.sh"
+SDDM_SYSTEM_DIR="/usr/share/sddm/themes/$SDDM_THEME_NAME"
+SDDM_SYSTEM_CONF="/etc/sddm.conf.d/10-theme.conf"
 
 confirm() {
     local prompt="$1"
@@ -158,6 +171,7 @@ install_packages() {
                 imagemagick
                 python3
                 qml6-module-qt5compat-graphicaleffects
+                qml6-module-qtquick-effects
                 qml6-module-qtquick-layouts
                 qml6-module-qt-labs-folderlistmodel
                 network-manager
@@ -480,6 +494,7 @@ Keywords=tiling;wayland;hyprland;quickshell;"
 
         if [[ "$run_tty_autologin" == true ]]; then
             "$QS_TARGET/scripts/setup-tty-autologin.sh"
+            TTY_AUTOLOGIN_APPLIED=true
         else
             info "tty1 otomatik giriş kurulumu atlandı (kurmak için: --tty-autologin veya $QS_TARGET/scripts/setup-tty-autologin.sh)."
         fi
@@ -504,7 +519,49 @@ Keywords=tiling;wayland;hyprland;quickshell;"
     fi
 }
 
-# --- 4. Sağlık & Bağımlılık Kontrolü ------------------------------------------
+# --- 4. Özel SDDM Teması (quickshell-glass) -----------------------------------
+setup_sddm_theme() {
+    section "SDDM Giriş Ekranı Teması ($SDDM_THEME_NAME)"
+
+    if [[ "$SKIP_SDDM" == true ]]; then
+        info "--skip-sddm seçili, SDDM tema kurulumu atlandı."
+        return 0
+    fi
+
+    local installer="$SDDM_INSTALLER"
+    if [[ ! -x "$installer" && -x "$QS_TARGET/scripts/install-sddm-theme.sh" ]]; then
+        installer="$QS_TARGET/scripts/install-sddm-theme.sh"
+    fi
+
+    if [[ ! -d "$SDDM_THEME_SRC" || ! -f "$installer" ]]; then
+        info "SDDM tema dosyaları bulunamadı, bu adım atlandı."
+        return 0
+    fi
+
+    if [[ "$TTY_AUTOLOGIN_APPLIED" == true && "$INSTALL_SDDM_THEME" == false ]]; then
+        info "tty1 otomatik giriş etkinleştirildiği için SDDM tema kurulumu atlandı."
+        return 0
+    fi
+
+    local sddm_present=false
+    if command -v sddm &>/dev/null; then
+        sddm_present=true
+    elif command -v systemctl &>/dev/null && systemctl list-unit-files sddm.service 2>/dev/null | grep -q "sddm.service"; then
+        sddm_present=true
+    fi
+
+    if [[ "$INSTALL_SDDM_THEME" == true ]]; then
+        bash "$installer"
+    elif [[ "$sddm_present" == true ]] && confirm "Özel '$SDDM_THEME_NAME' SDDM giriş teması kurulsun mu? (sudo gerektirir)"; then
+        bash "$installer"
+    else
+        info "SDDM tema kurulumu atlandı."
+        info "  Önizleme: $installer --preview"
+        info "  Kurulum : $installer  (veya: ./install.sh --sddm-theme)"
+    fi
+}
+
+# --- 5. Sağlık & Bağımlılık Kontrolü ------------------------------------------
 find_qml_import_dir() {
     local rel="$1"
     local base=""
@@ -555,6 +612,12 @@ health_check() {
         warn "Qt5Compat.GraphicalEffects bulunamadı! Blur/maske efektleri için kurulum önerilir."
     fi
 
+    if find_qml_import_dir "QtQuick/Effects"; then
+        ok "QtQuick.Effects QML modülü kurulu."
+    else
+        warn "QtQuick.Effects bulunamadı! SDDM teması blur efektleri için kurulum önerilir."
+    fi
+
     if find_qml_import_dir "Qt/labs/folderlistmodel"; then
         ok "Qt.labs.folderlistmodel QML modülü kurulu."
     else
@@ -574,6 +637,27 @@ health_check() {
             ok "JetBrainsMono Nerd Font kurulu."
         else
             warn "JetBrainsMono Nerd Font bulunamadı! İkonların düzgün görünmesi için kurmanız önerilir."
+        fi
+    fi
+
+    # SDDM teması durumu
+    if [[ -f "$SDDM_THEME_SRC/Main.qml" ]]; then
+        ok "Repo SDDM teması mevcut ($SDDM_THEME_SRC/Main.qml)."
+    else
+        warn "Repo SDDM teması bulunamadı ($SDDM_THEME_SRC/Main.qml)."
+    fi
+
+    if command -v sddm &>/dev/null; then
+        if command -v sddm-greeter-qt6 &>/dev/null; then
+            ok "sddm-greeter-qt6 kurulu."
+        else
+            warn "sddm-greeter-qt6 bulunamadı! Qt6 SDDM teması için gereklidir."
+        fi
+
+        if [[ -f "$SDDM_SYSTEM_DIR/Main.qml" && -f "$SDDM_SYSTEM_CONF" ]]; then
+            ok "SDDM '$SDDM_THEME_NAME' teması sistemde kurulu ($SDDM_SYSTEM_DIR)."
+        else
+            info "SDDM '$SDDM_THEME_NAME' teması henüz sisteme kurulmamış (kurmak için: ./scripts/install-sddm-theme.sh)."
         fi
     fi
 
@@ -731,12 +815,15 @@ main() {
     deploy_configs
     if [[ "$MODE" != "check-only" ]]; then
         setup_environment
+        setup_sddm_theme
     fi
     health_check
 
     section "Kurulum Tamamlandı"
     printf "Quickshell'i başlatmak veya yenilemek için:\n"
     printf "  ${GREEN}quickshell -c myconfig${NC}   (veya çalışan oturumda: ${GREEN}qs reload${NC})\n"
+    printf "SDDM temasını önizlemek için:\n"
+    printf "  ${GREEN}./scripts/install-sddm-theme.sh --preview${NC}\n"
 }
 
 main

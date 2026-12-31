@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Quickshell Glass
+Description=Modern glassmorphic Qt6 SDDM theme matching Quickshell + Hyprland
+Author=Custom
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=quickshell-glass
+Theme-API=2.0
+QtVersion=6

@@ -37,6 +37,7 @@ Tamamen özel yapım bir **Quickshell** masaüstü kabuğu ve modüler **Hyprlan
 - **Açılışta Şifre Ayarı** — **Ayarlar → Genel → Güvenlik ve Açılış** altından oturum başlangıcında şifre sorulup sorulmayacağını (`lockOnStart`) açıp kapatabilme
 - **Hypridle Entegrasyonu** — 5 dakikada ekran kilitleme, 5.5 dakikada ekranı kapatma (`DPMS off`, Hyprland 0.57+ Lua `hl.dsp.dpms` uyumlu) ve 15 dakikada sistemi uyku moduna alma (`systemctl suspend`)
 - **İsteğe Bağlı TTY1 Otomatik Giriş** — `scripts/setup-tty-autologin.sh` (veya `./install.sh --tty-autologin`) ile SDDM yerine tty1 otomatik giriş + açılışta kilit ekranı kurulumu
+- **Özel Qt6 SDDM Giriş Teması (`quickshell-glass`)** — Cam efektli, saat/tarih, oturum seçici, klavye düzeni (`TR`) ve Caps Lock uyarılı SDDM teması (`./install.sh --sddm-theme` veya `./scripts/install-sddm-theme.sh`)
 
 ---
 
@@ -138,7 +139,14 @@ quickshell-config/
 │       ├── extract-colors.sh   # Duvar kağıdından renk çıkarma (ImageMagick)
 │       ├── make-wallpaper-thumbs.sh # Küçük resim üretici
 │       └── hyprlock-status.sh  # Kilit ekranı durum scripti
+├── sddm/
+│   └── quickshell-glass/       # Özel Qt6 glassmorphic SDDM giriş teması
+│       ├── Main.qml            # Tema arayüzü
+│       ├── theme.conf          # Renkler, duvar kağıdı, dil ve blur ayarları
+│       ├── metadata.desktop    # Tema tanımı (QtVersion=6)
+│       └── backgrounds/        # Varsayılan arka plan görseli
 ├── scripts/
+│   ├── install-sddm-theme.sh   # SDDM teması kurulum, önizleme ve geri alma scripti
 │   └── setup-tty-autologin.sh  # İsteğe bağlı SDDM -> TTY1 otomatik giriş kurulumu
 ├── services/                   # Singleton servisler & state yönetimi
 │   ├── SettingsState.qml       # Tüm ayarlar, GUI ölçeği, persist
@@ -224,8 +232,11 @@ cd ~/.config/quickshell/myconfig
 # Faydalı parametreler:
 ./install.sh -y                              # Paket/.desktop/font onaylarını otomatik ver
 ./install.sh --copy                          # Symlink yerine dosyaları kopyala
+./install.sh --sddm-theme                    # Özel 'quickshell-glass' SDDM temasını kur
+./install.sh --skip-sddm                     # SDDM tema kurulumunu atla
 ./install.sh --tty-autologin                 # SDDM yerine TTY1 otomatik giriş + kilit ekranı kur
 ./install.sh --check-only --skip-packages    # Sadece bağımlılık ve QML kontrolü yap
+./scripts/install-sddm-theme.sh --preview    # SDDM temasını sudo olmadan test penceresinde önizle
 
 # 3. Quickshell'i başlat veya yenile
 quickshell -c myconfig
